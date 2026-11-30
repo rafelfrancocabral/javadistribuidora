@@ -319,10 +319,14 @@ async function downloadMonthlyReport(period, group) {
 
     // ---- Capa / resumo ----
     hGrad(0, 0, pageW, 9, topStops, 60);
-    const javaLogo = typeof COMPANY_LOGO_DATA === 'string' ? COMPANY_LOGO_DATA : null;
-    if (javaLogo) { try { doc.addImage(javaLogo, 'PNG', pageW - margin - 30, 15, 30, 21); } catch (e) {} }
-    const dymarLogo = typeof loadDymarLogoData === 'function' ? await loadDymarLogoData() : null;
-    if (dymarLogo) { try { doc.addImage(dymarLogo, 'JPEG', pageW - margin - 58, 16, 25, 19); } catch (e) {} }
+    // Apenas a logo da linha que originou o relatório.
+    if (data.linha === 'dymar') {
+        const dymarLogo = typeof loadDymarLogoData === 'function' ? await loadDymarLogoData() : null;
+        if (dymarLogo) { try { doc.addImage(dymarLogo, 'JPEG', pageW - margin - 25, 16, 25, 19); } catch (e) {} }
+    } else {
+        const javaLogo = typeof COMPANY_LOGO_DATA === 'string' ? COMPANY_LOGO_DATA : null;
+        if (javaLogo) { try { doc.addImage(javaLogo, 'PNG', pageW - margin - 30, 15, 30, 21); } catch (e) {} }
+    }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(muted[0], muted[1], muted[2]);
     doc.text('EMITIDO EM ' + new Date().toLocaleString('pt-BR'), margin, 18);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(dp[0], dp[1], dp[2]);

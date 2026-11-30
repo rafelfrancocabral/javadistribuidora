@@ -1114,8 +1114,10 @@ body { font:400 15px/1.45 var(--jp-body); background:var(--jp-bg); color:var(--j
 .report-periods { width: 100%; margin: 0 0 16px; }
 .report-periods .chart-tab { flex: 1 0 auto; text-align: center; white-space: nowrap; }
 .report-preview { border: 1px solid var(--jp-line); background: var(--jp-soft); border-radius: 12px; padding: 14px; }
-.report-preview-head { display: flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 700; color: var(--jp-brand); margin-bottom: 12px; }
+.report-preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: .82rem; font-weight: 700; color: var(--jp-brand); margin-bottom: 12px; }
 .report-preview-head i { color: var(--jp-brand2); }
+.report-preview-line { background: color-mix(in srgb, var(--jp-brand) 12%, transparent); border: 1px solid color-mix(in srgb, var(--jp-brand) 25%, transparent); border-radius: 999px; padding: 2px 9px; font-size: .72rem; }
+.report-preview-range { color: var(--text-secondary); font-weight: 600; }
 .report-preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .report-preview-grid > div { background: var(--bg-card); border: 1px solid var(--jp-line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
 .report-preview-grid small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-bottom: 4px; }

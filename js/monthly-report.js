@@ -20,6 +20,15 @@ function reportPeriodLabel(period) {
     return p ? p.label : 'Este mês';
 }
 
+// A linha segue a aba selecionada na view de Orçamentos (Java / Dymar).
+function reportGroup() {
+    const active = document.querySelector('.group-tab.active[data-group]');
+    const g = (typeof currentChartGroup === 'string' && currentChartGroup) || (active && active.dataset.group) || 'java';
+    return String(g).toLowerCase() === 'dymar' ? 'dymar' : 'java';
+}
+
+function reportGroupLabel() { return reportGroup() === 'dymar' ? 'Dymar' : 'Java'; }
+
 function reportPeriodRange(period) {
     const key = REPORT_PERIODS.some(p => p.key === period) ? period : 'month';
     const now = new Date();
@@ -76,10 +85,13 @@ function classifyAbc(rows) {
     });
 }
 
-function buildReportData(period) {
+function buildReportData(period, group) {
     const range = reportPeriodRange(period);
+    const linha = String(group || reportGroup()).toLowerCase() === 'dymar' ? 'dymar' : 'java';
+    const linhaLabel = linha === 'dymar' ? 'Dymar' : 'Java';
     const sales = quotes.filter(q => {
         if (String(q.status || '').toLowerCase() !== 'concluido') return false;
+        if (String(q.linha || '').toLowerCase() !== linha) return false;
         const d = saleDate(q);
         return d && d >= range.start && d < range.end;
     });
@@ -147,7 +159,8 @@ function buildReportData(period) {
     });
 
     return {
-        period: range.key, periodLabel: reportPeriodLabel(range.key), rotulo: range.rotulo,
+        period: range.key, periodLabel: reportPeriodLabel(range.key), linha, linhaLabel,
+        rotulo: range.rotulo,
         intervalo: range.intervalo, slug: range.slug, geradoEm: new Date(),
         total, bruto, st: total - bruto,
         vendas: sales.length, ticket: sales.length ? total / sales.length : 0,
@@ -173,8 +186,9 @@ function updateReportPreview() {
     const range = reportPeriodRange(reportSelectedPeriod);
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('reportPreviewRange', reportPeriodLabel(reportSelectedPeriod) + '  •  ' + range.intervalo);
+    set('reportPreviewLine', 'Linha ' + reportGroupLabel());
     try {
-        const d = buildReportData(reportSelectedPeriod);
+        const d = buildReportData(reportSelectedPeriod, reportGroup());
         set('reportPreviewRevenue', formatPrice(d.total));
         set('reportPreviewSales', jpInt(d.vendas));
         set('reportPreviewClients', jpInt(d.clientesDistintos));
@@ -201,10 +215,10 @@ function closeReportModal() {
     if (modal) modal.classList.remove('open');
 }
 
-async function downloadMonthlyReport(period) {
+async function downloadMonthlyReport(period, group) {
     if (!window.jspdf || !window.jspdf.jsPDF) { toast('Biblioteca de PDF não carregada (verifique a conexão).', true); return; }
     let data;
-    try { data = buildReportData(period || reportSelectedPeriod); }
+    try { data = buildReportData(period || reportSelectedPeriod, group || reportGroup()); }
     catch (e) { toast('Não foi possível gerar o relatório: ' + (e && e.message || e), true); return; }
 
     const { jsPDF } = window.jspdf;
@@ -246,7 +260,7 @@ async function downloadMonthlyReport(period) {
         doc.addPage();
         hGrad(0, 0, pageW, 4.5, topStops, 40);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(dp[0], dp[1], dp[2]);
-        doc.text('RELATÓRIO DE VENDAS  •  ' + rotuloUp, margin, 13);
+        doc.text('RELATÓRIO DE VENDAS  •  LINHA ' + data.linhaLabel.toUpperCase() + '  •  ' + rotuloUp, margin, 13);
         doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.4);
         doc.line(margin, 15.5, pageW - margin, 15.5);
         y = 21;
@@ -313,7 +327,8 @@ async function downloadMonthlyReport(period) {
     doc.text('EMITIDO EM ' + new Date().toLocaleString('pt-BR'), margin, 18);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(dp[0], dp[1], dp[2]);
     doc.text('RELATÓRIO DE VENDAS', margin, 30);
-    doc.setFontSize(11); doc.setTextColor(pk[0], pk[1], pk[2]); doc.text(rotuloUp, margin, 37);
+    doc.setFontSize(11); doc.setTextColor(pk[0], pk[1], pk[2]);
+    doc.text('LINHA ' + data.linhaLabel.toUpperCase() + '  •  ' + rotuloUp, margin, 37);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(muted[0], muted[1], muted[2]);
     doc.text(data.periodLabel + '  •  ' + data.intervalo, margin, 43.5);
     doc.setDrawColor(pk[0], pk[1], pk[2]); doc.setLineWidth(1); doc.line(margin, 46, margin + 55, 46);
@@ -341,9 +356,8 @@ async function downloadMonthlyReport(period) {
     });
     y += 27;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(muted[0], muted[1], muted[2]);
-    doc.text(fit('Java: ' + formatPrice(data.linhas.java.total) + ' (' + data.linhas.java.vendas + ')   •   Dymar: ' +
-        formatPrice(data.linhas.dymar.total) + ' (' + data.linhas.dymar.vendas + ')   •   ICMS-ST: ' +
-        formatPrice(data.st) + '   •   Itens vendidos: ' + jpInt(data.itensQtd), width, 8.2), margin, y);
+    doc.text(fit('Linha ' + data.linhaLabel + '   •   ICMS-ST: ' + formatPrice(data.st) +
+        '   •   Itens vendidos: ' + jpInt(data.itensQtd), width, 8.2), margin, y);
     y += 8;
 
     // ---- Visão por semana ----
@@ -454,12 +468,12 @@ async function downloadMonthlyReport(period) {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(dp[0], dp[1], dp[2]);
         doc.text('Java Distribuidora', margin, 290);
         doc.setFont('helvetica', 'normal'); doc.setTextColor(codeGray[0], codeGray[1], codeGray[2]);
-        doc.text('  •  (12) 99778-0047  •  Relatório de vendas', margin + 29, 290);
+        doc.text('  •  (12) 99778-0047  •  Relatório de vendas — Linha ' + data.linhaLabel, margin + 29, 290);
         doc.text('Página ' + i + '/' + paginas, pageW - margin, 290, { align: 'right' });
     }
 
-    const fileName = 'Relatorio_' + data.slug + '.pdf';
-    doc.setProperties({ title: 'Relatório de vendas — ' + data.rotulo, subject: 'Resumo de vendas, categorias e curva ABC' });
+    const fileName = 'Relatorio_' + data.linhaLabel + '_' + data.slug + '.pdf';
+    doc.setProperties({ title: 'Relatório de vendas — Linha ' + data.linhaLabel + ' — ' + data.rotulo, subject: 'Resumo de vendas, categorias e curva ABC' });
     let win = null;
     try { win = window.open('', '_blank'); } catch (e) { win = null; }
     const blob = doc.output('blob');
@@ -472,7 +486,7 @@ async function downloadMonthlyReport(period) {
         if (opened) setTimeout(() => URL.revokeObjectURL(url), 60000);
         else { doc.save(fileName); URL.revokeObjectURL(url); }
     }
-    toast('Relatório de vendas gerado em PDF.');
+    toast('Relatório de vendas — Linha ' + data.linhaLabel + ' gerado em PDF.');
 }
 
 (function () {
@@ -494,8 +508,9 @@ async function downloadMonthlyReport(period) {
     const generate = document.getElementById('reportGenerate');
     if (generate) generate.addEventListener('click', () => {
         const period = reportSelectedPeriod;
+        const group = reportGroup();
         closeReportModal();
-        downloadMonthlyReport(period);
+        downloadMonthlyReport(period, group);
     });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeReportModal();

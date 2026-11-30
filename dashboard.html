@@ -11,7 +11,7 @@
     <script>
         try { var _t = localStorage.getItem('jv2_tema'); if (_t === 'dark' || _t === 'light') document.documentElement.dataset.theme = _t; } catch (e) {}
     </script>
-    <link rel="stylesheet" href="css/dashboard.css?v=45">
+    <link rel="stylesheet" href="css/dashboard.css?v=46">
 </head>
 <body>
     <script>
@@ -828,7 +828,7 @@
                     <button type="button" class="chart-tab" data-period="365" aria-pressed="false">365 dias</button>
                 </div>
                 <div class="report-preview">
-                    <div class="report-preview-head"><i class="fas fa-calendar-days"></i> <span id="reportPreviewRange">—</span></div>
+                    <div class="report-preview-head"><i class="fas fa-calendar-days"></i> <span class="report-preview-line" id="reportPreviewLine">Linha Java</span><span class="report-preview-range" id="reportPreviewRange">—</span></div>
                     <div class="report-preview-grid">
                         <div><small>Faturamento</small><strong id="reportPreviewRevenue">—</strong></div>
                         <div><small>Vendas</small><strong id="reportPreviewSales">—</strong></div>
@@ -852,7 +852,7 @@
     <script src="js/supabase-config.js?v=2"></script>
     <script src="js/r2-config.js?v=3"></script>
     <script src="js/dashboard.js?v=170"></script>
-    <script src="js/monthly-report.js?v=2"></script>
+    <script src="js/monthly-report.js?v=3"></script>
 </body>
 </html><!-- redeploy:20261016104944 prize/rules/league -->
 <!-- pub:20261016105831 -->

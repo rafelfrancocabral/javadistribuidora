@@ -11,7 +11,7 @@
     <script>
         try { var _t = localStorage.getItem('jv2_tema'); if (_t === 'dark' || _t === 'light') document.documentElement.dataset.theme = _t; } catch (e) {}
     </script>
-    <link rel="stylesheet" href="css/dashboard.css?v=43">
+    <link rel="stylesheet" href="css/dashboard.css?v=45">
 </head>
 <body>
     <script>
@@ -173,6 +173,7 @@
                 <div class="gv-sum" id="quoteTiles"></div>
                 <div class="gv-tools">
                     <button class="btn btn-primary" id="btnNewQuote"><i class="fas fa-plus"></i> Novo Orçamento</button>
+                    <button class="btn btn-ghost" id="btnReport" title="Prévia do relatório de vendas"><i class="fas fa-chart-column"></i> Relatório</button>
                     <select id="statusFilter" class="dash-select">
                         <option value="all">Todos os status</option>
                         <option value="em_andamento">Em andamento</option>
@@ -812,6 +813,37 @@
         </div>
     </div>
 
+    <!-- ===== Modal Prévia do Relatório ===== -->
+    <div class="modal-overlay" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+        <div class="modal report-modal">
+            <div class="modal-header"><h3 id="reportModalTitle">Relatório de Vendas</h3><button type="button" class="modal-close" id="reportModalClose" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+            <div class="modal-body">
+                <p class="report-modal-intro">Escolha o período do relatório. O PDF traz faturamento, vendas, visão por semana, categorias, clientes e curva ABC de produtos e clientes.</p>
+                <div class="seg report-periods" id="reportPeriodTabs" role="group" aria-label="Período do relatório"><i></i>
+                    <button type="button" class="chart-tab" data-period="today" aria-pressed="false">Hoje</button>
+                    <button type="button" class="chart-tab" data-period="7" aria-pressed="false">7 dias</button>
+                    <button type="button" class="chart-tab active" data-period="month" aria-pressed="true">Este mês</button>
+                    <button type="button" class="chart-tab" data-period="30" aria-pressed="false">30 dias</button>
+                    <button type="button" class="chart-tab" data-period="90" aria-pressed="false">90 dias</button>
+                    <button type="button" class="chart-tab" data-period="365" aria-pressed="false">365 dias</button>
+                </div>
+                <div class="report-preview">
+                    <div class="report-preview-head"><i class="fas fa-calendar-days"></i> <span id="reportPreviewRange">—</span></div>
+                    <div class="report-preview-grid">
+                        <div><small>Faturamento</small><strong id="reportPreviewRevenue">—</strong></div>
+                        <div><small>Vendas</small><strong id="reportPreviewSales">—</strong></div>
+                        <div><small>Clientes</small><strong id="reportPreviewClients">—</strong></div>
+                    </div>
+                    <div class="report-preview-foot" id="reportPreviewNote">—</div>
+                </div>
+            </div>
+            <div class="modal-footer report-modal-footer">
+                <button type="button" class="btn btn-ghost" id="reportCancel">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="reportGenerate"><i class="fas fa-file-pdf"></i> Gerar PDF</button>
+            </div>
+        </div>
+    </div>
+
     <div class="toast" id="toast"></div>
 
     <script src="js/jspdf.umd.min.js"></script>
@@ -820,6 +852,7 @@
     <script src="js/supabase-config.js?v=2"></script>
     <script src="js/r2-config.js?v=3"></script>
     <script src="js/dashboard.js?v=170"></script>
+    <script src="js/monthly-report.js?v=2"></script>
 </body>
 </html><!-- redeploy:20261016104944 prize/rules/league -->
 <!-- pub:20261016105831 -->

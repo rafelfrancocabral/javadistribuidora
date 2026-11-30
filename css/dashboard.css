@@ -1105,6 +1105,27 @@ body { font:400 15px/1.45 var(--jp-body); background:var(--jp-bg); color:var(--j
 .gv-tools #btnNewQuote svg { transition:transform .3s; }
 .gv-tools #btnNewQuote:hover svg { transform:rotate(90deg); }
 .gv-tools #statusFilter { width:auto; min-width:170px; }
+.gv-tools #btnReport { border-color:color-mix(in srgb,var(--jp-brand) 35%,var(--jp-line)); color:var(--jp-brand); font-weight:700; }
+.gv-tools #btnReport:hover { background:color-mix(in srgb,var(--jp-brand) 10%,transparent); }
+
+/* ============ PRÉVIA DO RELATÓRIO ============ */
+.report-modal { max-width: 560px; }
+.report-modal-intro { margin: 0 0 14px; font-size: .85rem; line-height: 1.5; color: var(--text-secondary); }
+.report-periods { width: 100%; margin: 0 0 16px; }
+.report-periods .chart-tab { flex: 1 0 auto; text-align: center; white-space: nowrap; }
+.report-preview { border: 1px solid var(--jp-line); background: var(--jp-soft); border-radius: 12px; padding: 14px; }
+.report-preview-head { display: flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 700; color: var(--jp-brand); margin-bottom: 12px; }
+.report-preview-head i { color: var(--jp-brand2); }
+.report-preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.report-preview-grid > div { background: var(--bg-card); border: 1px solid var(--jp-line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.report-preview-grid small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-bottom: 4px; }
+.report-preview-grid strong { display: block; font-size: 1.05rem; color: var(--jp-brand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.report-preview-foot { margin-top: 12px; font-size: .78rem; color: var(--text-secondary); }
+.report-modal-footer { margin: 0 22px 20px; }
+@media (max-width: 520px) {
+    .report-preview-grid { grid-template-columns: 1fr; }
+    .report-periods .chart-tab { padding: 6px 9px; font-size: .72rem; }
+}
 .gv-count { color:var(--jp-muted); font-variant-numeric:tabular-nums; }
 .gv-search { position:relative; margin-left:auto; width:min(340px,100%); }
 .gv-search input { width:100%; padding:11px 44px 11px 40px; border-radius:14px; border:1px solid var(--jp-line); background:var(--jp-card); color:var(--jp-text); outline:0; transition:box-shadow .2s,border-color .2s; }

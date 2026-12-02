@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=31">
-    <script src="js/campanha.js?v=7"></script>
+    <link rel="stylesheet" href="css/style.css?v=34">
+    <script src="js/campanha.js?v=10"></script>
     <script>
         (function () {
             var c = window.campanhaAtual && window.campanhaAtual();
@@ -258,6 +258,54 @@
                 </div>
             </div>
             <div class="natal-card-foot"><i class="fas fa-clock"></i> Ofertas válidas até 31/12 ou enquanto durar o estoque.</div>
+        </div>
+    </div>
+    <div class="scroll-hint"><i class="fas fa-chevron-down"></i></div>
+</section>
+
+<!-- ===== HERO QUEIMA DE ESTOQUE (campanha sazonal — controlada por js/campanha.js) ===== -->
+<section class="hero hero-queima" id="homeQueima">
+    <div class="hero-grid-layer"></div>
+    <div class="queima-glow queima-glow-a"></div>
+    <div class="queima-glow queima-glow-b"></div>
+    <div class="queima-stripes" aria-hidden="true"></div>
+    <div class="container hero-content">
+        <div class="hero-text">
+            <span class="queima-eyebrow"><i class="fas fa-fire"></i> ESPECIAL DE DEZEMBRO &bull; QUEIMA DE ESTOQUE</span>
+            <h1 class="queima-title">QUEIMA<span class="queima-title-acc">DE ESTOQUE</span></h1>
+            <p>Liquidação de fim de ano no atacado: últimas peças de <strong>Lonas</strong>, <strong>Lixas Velcro</strong> e <strong>Mangueiras</strong> com preço especial para lojistas. Estoque limitado — quando acabar, acabou.</p>
+            <div class="queima-countdown" id="queimaCountdown" aria-label="Tempo restante da queima de estoque">
+                <div class="xn-unit"><strong data-cd="days">00</strong><span>dias</span></div>
+                <div class="xn-sep">:</div>
+                <div class="xn-unit"><strong data-cd="hours">00</strong><span>horas</span></div>
+                <div class="xn-sep">:</div>
+                <div class="xn-unit"><strong data-cd="minutes">00</strong><span>min</span></div>
+                <div class="xn-sep">:</div>
+                <div class="xn-unit"><strong data-cd="seconds">00</strong><span>seg</span></div>
+            </div>
+            <div class="hero-actions">
+                <a href="#produtos" class="btn btn-queima btn-lg"><i class="fas fa-fire"></i> Ver queima de estoque</a>
+                <a href="https://wa.me/5512997780047" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+            </div>
+            <small class="queima-foot"><i class="fas fa-triangle-exclamation"></i> Ofertas válidas até 31/12 ou enquanto durar o estoque.</small>
+        </div>
+        <div class="queima-card">
+            <div class="queima-card-top"><i class="fas fa-tags"></i> Destaques da queima</div>
+            <ul class="queima-products">
+                <li>
+                    <span class="queima-prod-icon"><i class="fas fa-layer-group"></i></span>
+                    <div><strong>Lonas</strong><small>Diversas medidas e espessuras</small></div>
+                </li>
+                <li>
+                    <span class="queima-prod-icon"><i class="fas fa-grip"></i></span>
+                    <div><strong>Lixas Velcro</strong><small>Grãos variados para acabamento</small></div>
+                </li>
+                <li>
+                    <span class="queima-prod-icon"><i class="fas fa-water"></i></span>
+                    <div><strong>Mangueiras</strong><small>Para jardim, obra e irrigação</small></div>
+                </li>
+            </ul>
+            <div class="queima-card-foot"><i class="fas fa-bolt"></i> Últimas unidades do ano — reposição não garantida.</div>
         </div>
     </div>
     <div class="scroll-hint"><i class="fas fa-chevron-down"></i></div>

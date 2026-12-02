@@ -11,9 +11,15 @@
    termina, a próxima já entra sozinha, sem precisar mexer no
    HTML (Black November → Super Natal).
 
+   Em dezembro duas campanhas ficam ativas ao mesmo tempo
+   (Super Natal + Queima de Estoque). O Natal é a campanha
+   principal do catálogo e a Queima entra como segundo hero na
+   rotação de 5 segundos.
+
    Durante o desenvolvimento local é possível forçar uma
    campanha pela URL:
        index.html?campanha=natal
+       index.html?campanha=queimaEstoque
        index.html?campanha=blackNovember
        index.html?campanha=normal
    (o atalho só funciona em localhost)
@@ -43,6 +49,20 @@ window.CAMPANHA = {
         hero: 'homeNatal',
         countdown: 'natalCountdown',
         classe: 'isNatalCampaign'
+    },
+    // Dezembro tem dois heroes: o Natal continua sendo a campanha
+    // principal do catálogo (selos/filtros) e a Queima de Estoque
+    // entra apenas como hero, alternando na rotação de 5s.
+    queimaEstoque: {
+        ativa: true,
+        inicio: '2026-12-01T00:00:00-03:00',
+        fim: '2026-12-31T23:59:59-03:00',
+        selo: 'Queima de Estoque',
+        filtro: 'Queima de Estoque',
+        icone: 'fa-fire',
+        hero: 'homeQueima',
+        countdown: 'queimaCountdown',
+        classe: null
     }
 };
 
@@ -70,18 +90,25 @@ window.CAMPANHA = {
         return agora >= ini && agora <= fim;
     }
 
-    // Retorna { chave, cfg } da campanha em vigor (ou null).
-    function campanhaAtual() {
-        if (forcar === 'normal') return null;
-        if (forcar) return { chave: forcar, cfg: window.CAMPANHA[forcar] };
+    // Retorna todas as campanhas em vigor, da mais recente para a mais antiga.
+    // Em empate de início a ordem de declaração é preservada (Natal antes da Queima).
+    function campanhasAtivas() {
+        if (forcar === 'normal') return [];
+        if (forcar) return [{ chave: forcar, cfg: window.CAMPANHA[forcar] }];
 
-        var ativas = CHAVES.filter(function (k) { return dentroDoPeriodo(window.CAMPANHA[k]); });
-        if (!ativas.length) return null;
-        // Se duas se sobrepuserem, vence a que começou por último.
+        var ativas = CHAVES.filter(function (k) { return dentroDoPeriodo(window.CAMPANHA[k]); })
+            .map(function (k) { return { chave: k, cfg: window.CAMPANHA[k] }; });
         ativas.sort(function (a, b) {
-            return (Date.parse(window.CAMPANHA[b].inicio) || 0) - (Date.parse(window.CAMPANHA[a].inicio) || 0);
+            return (Date.parse(b.cfg.inicio) || 0) - (Date.parse(a.cfg.inicio) || 0);
         });
-        return { chave: ativas[0], cfg: window.CAMPANHA[ativas[0]] };
+        return ativas;
+    }
+
+    // Retorna { chave, cfg } da campanha principal (ou null).
+    // A principal define tema, selos e filtro do catálogo.
+    function campanhaAtual() {
+        var ativas = campanhasAtivas();
+        return ativas.length ? ativas[0] : null;
     }
 
     function chaveAtual() {
@@ -107,27 +134,177 @@ window.CAMPANHA = {
         if (timer) { clearInterval(timer); timer = null; }
     }
 
-    // Aplica a campanha em vigor: hero visível, classe no <html>,
+    // ---------- Hero rotativo ----------
+    // Dezembro: Natal ⇄ Queima de Estoque (dois heroes de campanha).
+    // Demais períodos: campanha ativa ⇄ institucional.
+    var ROTACAO_MS = 5000;
+    var rotTimer = null;
+    var rotIndex = 0;
+    var rotPausada = false;
+
+    function prefereMenosMovimento() {
+        try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+        catch (e) { return false; }
+    }
+
+    function apontarInicio(alvoId) {
+        document.querySelectorAll('a[href^="#home"]').forEach(function (a) {
+            a.setAttribute('href', '#' + alvoId);
+        });
+    }
+
+    // Heroes que participam da rotação, na ordem em que aparecem.
+    function poolHeroes() {
+        var ativas = campanhasAtivas();
+        var ids = [];
+        if (ativas.length >= 2) {
+            ativas.forEach(function (c) { if (c.cfg.hero) ids.push(c.cfg.hero); });
+        } else if (ativas.length === 1) {
+            if (ativas[0].cfg.hero) ids.push(ativas[0].cfg.hero);
+            ids.push('home');
+        } else {
+            ids.push('home');
+        }
+        return ids.filter(function (id, i) {
+            return ids.indexOf(id) === i && !!document.getElementById(id);
+        });
+    }
+
+    function esconderHeroes(excetoId) {
+        document.querySelectorAll('section.hero').forEach(function (el) {
+            if (el.id !== excetoId) el.style.display = 'none';
+        });
+    }
+
+    function exibirHero(el, animar) {
+        if (!el) return;
+        el.style.display = 'flex';
+        el.classList.remove('hero-rot-enter');
+        if (!animar) return;
+        void el.offsetWidth; // reinicia a animação de entrada
+        el.classList.add('hero-rot-enter');
+        clearTimeout(el._rotEnterTimer);
+        el._rotEnterTimer = setTimeout(function () { el.classList.remove('hero-rot-enter'); }, 650);
+    }
+
+    function mostrarHero(id, animar) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        esconderHeroes(id);
+        exibirHero(el, !!animar);
+        apontarInicio(id);
+        // O cabeçalho acompanha o tema do hero de queima; o catálogo
+        // continua no tema da campanha principal (Natal).
+        document.documentElement.classList.toggle('isQueimaHero', id === 'homeQueima');
+    }
+
+    function pararRotacao() {
+        if (rotTimer) { clearInterval(rotTimer); rotTimer = null; }
+        rotIndex = 0;
+    }
+
+    function iniciarTimerRotacao() {
+        if (rotTimer) { clearInterval(rotTimer); rotTimer = null; }
+        var pool = poolHeroes();
+        // Com um único hero não há o que alternar.
+        if (pool.length < 2 || prefereMenosMovimento()) return;
+        rotTimer = setInterval(function () {
+            if (document.visibilityState === 'hidden' || rotPausada) return;
+            var agora = poolHeroes();
+            if (agora.length < 2) { pararRotacao(); return; }
+            rotIndex = (rotIndex + 1) % agora.length;
+            mostrarHero(agora[rotIndex], true);
+        }, ROTACAO_MS);
+    }
+
+    function iniciarRotacao() {
+        rotIndex = 0;
+        iniciarTimerRotacao();
+    }
+
+    function navegarHero(delta) {
+        var pool = poolHeroes();
+        if (pool.length < 2) return;
+        rotIndex = (rotIndex + delta + pool.length) % pool.length;
+        mostrarHero(pool[rotIndex], true);
+        iniciarTimerRotacao();
+    }
+
+    function atualizarSetas() {
+        var temRotacao = poolHeroes().length > 1;
+        document.documentElement.classList.toggle('hero-rot-nav', temRotacao);
+        document.querySelectorAll('.hero-nav').forEach(function (nav) {
+            nav.hidden = !temRotacao;
+        });
+    }
+
+    // Cria as setas laterais em cada hero. Elas só aparecem quando a
+    // rotação está ativa (mais de um hero no período).
+    function criarSetasHero() {
+        document.querySelectorAll('section.hero').forEach(function (hero) {
+            if (hero.querySelector('.hero-nav')) return;
+
+            var nav = document.createElement('div');
+            nav.className = 'hero-nav';
+            nav.setAttribute('role', 'group');
+            nav.setAttribute('aria-label', 'Navegação entre destaques');
+
+            var prev = document.createElement('button');
+            prev.type = 'button';
+            prev.className = 'hero-nav-btn hero-nav-prev';
+            prev.setAttribute('aria-label', 'Destaque anterior');
+            prev.innerHTML = '<i class="fas fa-chevron-left" aria-hidden="true"></i>';
+
+            var next = document.createElement('button');
+            next.type = 'button';
+            next.className = 'hero-nav-btn hero-nav-next';
+            next.setAttribute('aria-label', 'Próximo destaque');
+            next.innerHTML = '<i class="fas fa-chevron-right" aria-hidden="true"></i>';
+
+            prev.addEventListener('click', function (e) {
+                navegarHero(-1);
+                // No mouse, solta o foco para a rotação não ficar pausada.
+                if (e.detail > 0) prev.blur();
+            });
+            next.addEventListener('click', function (e) {
+                navegarHero(1);
+                if (e.detail > 0) next.blur();
+            });
+
+            nav.appendChild(prev);
+            nav.appendChild(next);
+            hero.appendChild(nav);
+        });
+    }
+
+    function ligarPausaRotacao() {
+        document.querySelectorAll('section.hero').forEach(function (el) {
+            el.addEventListener('mouseenter', function () { rotPausada = true; });
+            el.addEventListener('mouseleave', function () { rotPausada = false; });
+            el.addEventListener('focusin', function () { rotPausada = true; });
+            el.addEventListener('focusout', function () { rotPausada = false; });
+        });
+    }
+
+    // Aplica a campanha em vigor: hero inicial, classe no <html>,
     // links de "Início" e contagem regressiva.
     function aplicar() {
-        var atual = campanhaAtual();
+        var ativas = campanhasAtivas();
+        var atual = ativas.length ? ativas[0] : null;
 
+        // Tema, selos e filtro do catálogo seguem a campanha principal.
         CHAVES.forEach(function (k) {
             var cfg = window.CAMPANHA[k];
-            var secao = cfg.hero ? document.getElementById(cfg.hero) : null;
-            var visivel = !!atual && atual.chave === k;
-            if (secao) secao.style.display = visivel ? 'flex' : 'none';
-            if (cfg.classe) document.documentElement.classList.toggle(cfg.classe, visivel);
+            if (cfg.classe) document.documentElement.classList.toggle(cfg.classe, !!atual && atual.chave === k);
         });
 
-        var normal = document.getElementById('home');
-        if (normal) normal.style.display = atual ? 'none' : '';
-
-        // "Início" (menu, logo e rodapé) aponta para o hero em exibição.
-        var alvo = atual ? '#' + atual.cfg.hero : '#home';
-        document.querySelectorAll('a[href^="#home"]').forEach(function (a) {
-            a.setAttribute('href', alvo);
-        });
+        var pool = poolHeroes();
+        if (pool.length) {
+            mostrarHero(pool[0], false);
+        } else {
+            esconderHeroes(null);
+        }
+        atualizarSetas();
 
         // O catálogo (filtro e selos) se redesenha ao trocar de campanha.
         try {
@@ -135,11 +312,14 @@ window.CAMPANHA = {
                 detail: { chave: atual ? atual.chave : null }
             }));
         } catch (e) {}
+
+        // Reinicia a rotação a partir do primeiro hero do período.
+        iniciarRotacao();
     }
 
     function atualizarContagem() {
-        var atual = campanhaAtual();
-        if (!atual) {
+        var ativas = campanhasAtivas();
+        if (!ativas.length) {
             // Nenhuma campanha no ar agora: aplica o hero normal e
             // agenda a próxima (a virada pode cair num intervalo).
             pararContagem();
@@ -148,30 +328,34 @@ window.CAMPANHA = {
             return;
         }
 
-        var cfg = atual.cfg;
-        var el = document.getElementById(cfg.countdown);
-        if (!el) return;
+        var expirou = false;
+        ativas.forEach(function (atual) {
+            var cfg = atual.cfg;
+            var el = cfg.countdown ? document.getElementById(cfg.countdown) : null;
+            if (!el) return;
 
-        var restante = Date.parse(cfg.fim) - Date.now();
-        if (restante <= 0 && !forcar) {
+            var restante = Date.parse(cfg.fim) - Date.now();
+            if (restante <= 0 && !forcar) { expirou = true; return; }
+
+            var total = Math.max(0, Math.floor(restante / 1000));
+            var valores = {
+                days: Math.floor(total / 86400),
+                hours: Math.floor((total % 86400) / 3600),
+                minutes: Math.floor((total % 3600) / 60),
+                seconds: total % 60
+            };
+            Object.keys(valores).forEach(function (k) {
+                var node = el.querySelector('[data-cd="' + k + '"]');
+                if (node) node.textContent = pad(valores[k]);
+            });
+        });
+
+        if (expirou) {
             // Campanha terminou com a página aberta: passa para a próxima.
             pararContagem();
             aplicar();
             iniciarContagem();
-            return;
         }
-
-        var total = Math.max(0, Math.floor(restante / 1000));
-        var valores = {
-            days: Math.floor(total / 86400),
-            hours: Math.floor((total % 86400) / 3600),
-            minutes: Math.floor((total % 3600) / 60),
-            seconds: total % 60
-        };
-        Object.keys(valores).forEach(function (k) {
-            var node = el.querySelector('[data-cd="' + k + '"]');
-            if (node) node.textContent = pad(valores[k]);
-        });
     }
 
     var proximaTimer = null;
@@ -207,6 +391,8 @@ window.CAMPANHA = {
     };
 
     document.addEventListener('DOMContentLoaded', function () {
+        criarSetasHero();
+        ligarPausaRotacao();
         aplicar();
         iniciarContagem();
     });

@@ -222,6 +222,16 @@ h1, h2, h3, h4 { font-family: 'Inter', sans-serif; line-height: 1.25; }
 .scroll-hint { position:absolute; bottom: 26px; left: 50%; transform: translateX(-50%); color: var(--text-muted); animation: bounce 2s infinite; }
 @keyframes bounce { 0%,100%{ transform:translate(-50%,0)} 50%{ transform:translate(-50%,10px)} }
 
+/* ---------- Hero rotativo (campanha ativa ⇄ institucional) ---------- */
+.hero.hero-rot-enter { animation: heroRotEnter .55s ease both; }
+@keyframes heroRotEnter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero.hero-rot-enter { animation: none; }
+}
+
 @media (max-width: 880px) {
     .hero-content { grid-template-columns: 1fr; }
     .hero-card { max-width: 420px; transform: none; }
@@ -605,6 +615,201 @@ html.isNatalCampaign .cat-pill.black-pill.active {
     .xn-sep { display: none; }
     .xn-unit { flex: 1; min-width: 0; }
     .natal-tree { top: 26px; right: -165px; height: 470px; opacity: .15; }
+}
+
+/* ---------- Queima de Estoque (hero especial de dezembro) ---------- */
+#homeQueima { display: none; }
+
+.hero-queima {
+    background:
+        radial-gradient(55% 70% at 12% 6%, rgba(249,115,22,.26), transparent 65%),
+        radial-gradient(60% 75% at 92% 16%, rgba(220,38,38,.32), transparent 65%),
+        radial-gradient(48% 65% at 50% 112%, rgba(251,191,36,.16), transparent 65%),
+        #160607;
+    color: #fff;
+}
+.hero-queima .hero-grid-layer {
+    background-image:
+        linear-gradient(rgba(251,191,36,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(251,191,36,.06) 1px, transparent 1px);
+    mask-image: radial-gradient(70% 70% at 50% 40%, #000 15%, transparent 82%);
+}
+.queima-glow { position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.queima-glow-a { width: 470px; height: 470px; background: radial-gradient(circle, rgba(249,115,22,.34), transparent 65%);
+    top: -170px; left: -130px; animation: pulseGlow 8s ease-in-out infinite; }
+.queima-glow-b { width: 540px; height: 540px; background: radial-gradient(circle, rgba(220,38,38,.34), transparent 65%);
+    bottom: -210px; right: -150px; animation: pulseGlow 10s ease-in-out infinite reverse; }
+.queima-stripes {
+    position: absolute; top: 0; bottom: 0; right: 0; width: min(38%, 460px);
+    pointer-events: none; opacity: .07;
+    background: repeating-linear-gradient(135deg, #fbbf24 0 18px, transparent 18px 52px);
+    -webkit-mask-image: linear-gradient(to left, #000, transparent);
+    mask-image: linear-gradient(to left, #000, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+    .queima-glow-a, .queima-glow-b { animation: none; }
+}
+
+.hero-queima .hero-text h1.queima-title {
+    font-family: 'Inter', sans-serif; font-weight: 900; letter-spacing: -1px; line-height: .92;
+    font-size: clamp(44px, 8vw, 88px); margin-bottom: 20px;
+    display: flex; flex-direction: column; color: #fff;
+    text-shadow: 0 0 46px rgba(251,191,36,.18), 0 0 70px rgba(220,38,38,.22);
+}
+.queima-title-acc {
+    background: linear-gradient(135deg, #fde68a, #fbbf24 38%, #ef4444 92%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    letter-spacing: -1.5px;
+}
+.queima-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    font-size: 11px; letter-spacing: 1.8px; font-weight: 700;
+    padding: 7px 14px; border-radius: 999px; margin-bottom: 22px;
+    color: #fbbf24; background: rgba(251,191,36,.09);
+    border: 1px solid rgba(251,191,36,.42);
+    box-shadow: 0 0 24px rgba(220,38,38,.24);
+}
+.queima-eyebrow i { color: #fb7185; }
+.hero-queima .hero-text p { color: rgba(255,255,255,.75); }
+.hero-queima .hero-text p strong { color: #fde68a; }
+
+.queima-countdown { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+.hero-queima .xn-unit { border-color: rgba(251,191,36,.34); background: rgba(255,255,255,.05); }
+.hero-queima .xn-unit span { color: rgba(255,255,255,.5); }
+.hero-queima .xn-sep { color: rgba(251,146,60,.85); }
+
+.btn-queima {
+    background: linear-gradient(135deg, #fbbf24, #f97316 42%, #dc2626);
+    color: #1a0800; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(220,38,38,.36), inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.btn-queima:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 40px rgba(220,38,38,.48), 0 0 24px rgba(251,191,36,.34);
+}
+
+.queima-card {
+    position: relative; border-radius: var(--radius); padding: 28px; color: #fff;
+    background: linear-gradient(160deg, rgba(56,10,10,.95), rgba(22,6,7,.98));
+    border: 1px solid rgba(251,191,36,.32);
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 30px rgba(220,38,38,.18), 0 0 44px rgba(249,115,22,.12);
+}
+.queima-card-top {
+    display: flex; align-items: center; gap: 10px; font-family: 'Inter', sans-serif;
+    font-weight: 700; font-size: 14px; color: #fbbf24;
+    padding-bottom: 16px; border-bottom: 1px dashed rgba(251,191,36,.28);
+}
+.queima-card-top i { font-size: 18px; }
+.queima-products { list-style: none; margin: 0; padding: 16px 0 6px; display: flex; flex-direction: column; gap: 12px; }
+.queima-products li {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(251,191,36,.16);
+}
+.queima-prod-icon {
+    flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 17px; color: #fbbf24;
+    background: linear-gradient(140deg, rgba(251,191,36,.22), rgba(220,38,38,.3));
+    border: 1px solid rgba(251,191,36,.24);
+}
+.queima-products strong { display: block; font-size: 14.5px; }
+.queima-products small { display: block; color: rgba(255,255,255,.56); font-size: 12px; margin-top: 2px; }
+.queima-card-foot {
+    margin-top: 10px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(251,191,36,.1); color: #fbbf24;
+    display: flex; gap: 8px; align-items: center;
+    font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13.5px;
+}
+.queima-foot { display: inline-flex; align-items: center; gap: 8px; color: rgba(255,255,255,.5); font-size: 12.5px; }
+.hero-queima .scroll-hint { color: rgba(255,255,255,.4); }
+
+/* Cabeçalho acompanha o hero de queima enquanto ele está visível.
+   O catálogo permanece no tema da campanha principal (Natal). */
+html.isQueimaHero .site-header {
+    background: rgba(22,6,7,.88);
+    border-bottom-color: rgba(251,191,36,.22);
+}
+html.isQueimaHero .brand-text { color: #fff; }
+html.isQueimaHero .brand-acc { color: #fbbf24; }
+html.isQueimaHero .main-nav a { color: rgba(255,255,255,.74); }
+html.isQueimaHero .main-nav a:hover { color: #fbbf24; }
+html.isQueimaHero .nav-cart-btn,
+html.isQueimaHero .nav-lock-btn {
+    background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); color: #fbbf24;
+}
+html.isQueimaHero .nav-toggle { color: #fff; }
+html.isQueimaHero .btn-login,
+html.isQueimaHero .user-chip {
+    background: linear-gradient(135deg, #fbbf24, #dc2626); color: #1a0800;
+    box-shadow: 0 8px 20px rgba(220,38,38,.3);
+}
+@media (max-width: 900px) {
+    html.isQueimaHero .main-nav {
+        background: #160607;
+        border-bottom: 1px solid rgba(251,191,36,.18);
+    }
+}
+@media (max-width: 880px) {
+    .hero-queima { padding-top: 46px; }
+    .hero-queima .hero-text h1.queima-title { font-size: clamp(38px, 11.5vw, 66px); }
+}
+
+/* ---------- Setas laterais do hero rotativo ---------- */
+.hero-nav {
+    position: absolute; top: 50%; left: 0; right: 0;
+    transform: translateY(-50%);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4px;
+    z-index: 6; pointer-events: none;
+}
+.hero-nav[hidden] { display: none; }
+.hero-nav-btn {
+    pointer-events: auto;
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.26);
+    color: #fff; font-size: 15px; line-height: 1; cursor: pointer;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    transition: transform .18s, background .18s, border-color .18s, box-shadow .18s;
+}
+.hero-nav-btn:hover { transform: scale(1.08); background: rgba(255,255,255,.18); }
+.hero-nav-btn:active { transform: scale(.96); }
+.hero-nav-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Hero institucional (fundo claro) */
+#home .hero-nav-btn {
+    background: rgba(15,11,26,.05); border-color: rgba(15,11,26,.16); color: var(--accent);
+}
+#home .hero-nav-btn:hover { background: rgba(88,28,135,.12); box-shadow: 0 8px 20px rgba(88,28,135,.16); }
+#home .hero-nav-btn:focus-visible { outline-color: var(--accent); }
+
+/* Temas das campanhas */
+html.isNatalCampaign .hero-nav-btn {
+    background: rgba(4,18,13,.5); border-color: rgba(255,209,102,.42); color: #ffd166;
+}
+html.isNatalCampaign .hero-nav-btn:hover {
+    background: rgba(255,209,102,.16); box-shadow: 0 0 20px rgba(255,209,102,.28);
+}
+html.isQueimaHero .hero-nav-btn {
+    background: rgba(22,6,7,.5); border-color: rgba(251,191,36,.48); color: #fbbf24;
+}
+html.isQueimaHero .hero-nav-btn:hover {
+    background: rgba(251,191,36,.16); box-shadow: 0 0 20px rgba(251,191,36,.3);
+}
+
+/* Em telas médias as setas ficam menores para não encostar no conteúdo. */
+@media (min-width: 881px) and (max-width: 1099px) {
+    .hero-nav { padding: 0 2px; }
+    .hero-nav-btn { width: 34px; height: 34px; font-size: 13px; }
+}
+/* No celular o conteúdo abre espaço nas laterais para as setas. */
+@media (max-width: 880px) {
+    html.hero-rot-nav .hero-content { padding-left: 38px; padding-right: 38px; }
+    .hero-nav-btn { width: 34px; height: 34px; font-size: 13px; }
+}
+@media (max-width: 460px) {
+    html.hero-rot-nav .hero-content { padding-left: 34px; padding-right: 34px; }
+    .hero-nav-btn { width: 30px; height: 30px; font-size: 12px; }
 }
 
 /* ---------- Howto ---------- */

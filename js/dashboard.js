@@ -562,62 +562,104 @@ function renderTopSellers() {
         </div>`).join('');
 }
 
-// ---------- Menor saída ----------
-function renderLowSellers() {
-    const el = document.getElementById('lowSellers');
-    if (!el) return;
-    const groupProducts = products.filter(p => p.linha === currentChartGroup);
-    if (!groupProducts.length) { el.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><p>Nenhum produto no catálogo.</p></div>'; return; }
-    const sold = {};
-    getSalesInPeriod(currentChartPeriod).forEach(q => {
-        (Array.isArray(q.itens) ? q.itens : []).forEach(i => {
-            const k = String((i.codigo || i.nome || '')).trim().toLowerCase();
-            if (!k) return;
-            sold[k] = (sold[k] || 0) + (Number(i.quantidade) || 0);
-        });
-    });
-    const rows = groupProducts.map(p => {
-        const kC = String(p.codigo || '').trim().toLowerCase();
-        const kN = String(p.nome || '').trim().toLowerCase();
-        const qty = Math.max(sold[kC] || 0, sold[kN] || 0);
-        return { p, qty };
-    }).sort((a, b) => a.qty - b.qty || (String(a.p.codigo || '').localeCompare(String(b.p.codigo || '')))).slice(0, 7);
-    const noneSold = rows.every(r => r.qty === 0);
-    el.innerHTML = '<div class="low-seller-list">' + rows.map(r => {
-        const p = r.p;
-        const img = (p.imagens && p.imagens.length) ? p.imagens[0] : '';
-        const imgHtml = img ? `<img src="${escapeHtml(img)}" alt="" onerror="this.style.display='none'">` : '<div class="low-no-img"><i class="fas fa-box-open"></i></div>';
-        const badge = r.qty === 0
-            ? '<span class="low-badge low-zero"><i class="fas fa-ban"></i> Zerada</span>'
-            : (r.qty <= 1 ? '<span class="low-badge low-warn"><i class="fas fa-chevron-down"></i> Baixíssima</span>' : '<span class="low-badge"><i class="fas fa-arrow-down"></i> ' + r.qty + ' vendidos</span>');
-        return `<div class="low-seller">
-            <div class="low-seller-head">
-                ${imgHtml}
-                <div class="low-seller-info">
-                    <div class="low-seller-name">${escapeHtml(p.nome)} ${p.codigo ? '<small>' + escapeHtml(p.codigo) + '</small>' : ''}</div>
-                    <div class="low-seller-meta"><span>${escapeHtml(p.categoria || 'Sem categoria')}</span>${p.marca ? '<span>' + escapeHtml(p.marca) + '</span>' : ''}<span>Estoque: ${p.estoque}</span>${(p.ispromocao && p.precopromocional > 0) ? '<span class="low-promo-on">Em promoção</span>' : ''}</div>
-                    ${badge}
-                </div>
-                <div class="low-seller-price">${formatPrice(p.preco)}</div>
-            </div>
-            <div class="low-seller-tip"><i class="fas fa-lightbulb"></i> ${lowSellerTip(p, r.qty)}</div>
-        </div>`;
-    }).join('') + '</div>';
-    if (noneSold) el.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><p>Nenhuma venda concluída ainda. Os 7 primeiros do catálogo aparecem acima como candidatos a promoção.</p></div>';
+// ---------- Curva ABC (meia rosca de faturamento por produto) ----------
+// Mesmo critério do relatório mensal: produtos ordenados pelo faturamento;
+// A = até 80% acumulado, B = até 95%, C = restante.
+const ABC_FAIXAS = [
+    { chave: 'A', nome: 'Curva A', cor: 'a' },
+    { chave: 'B', nome: 'Curva B', cor: 'b' },
+    { chave: 'C', nome: 'Curva C', cor: 'c' }
+];
+
+function abcArcPath(inicio, fim) {
+    const cx = 130, cy = 122, r = 94;
+    const ponto = f => {
+        const a = Math.PI * (1 - f);
+        return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+    };
+    const [x1, y1] = ponto(inicio);
+    const [x2, y2] = ponto(fim);
+    return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
-function lowSellerTip(p, qty) {
-    const tips = [];
-    if (qty === 0) tips.push('Nenhuma venda ainda. Considere destacar no catálogo, criar um "produto estrela" com desconto inicial.');
-    if (p.estoque > 20) tips.push('Estoque alto (' + p.estoque + '): boa chance de "queima" com preço promocional por tempo limitado.');
-    if (p.precopromocional > 0 && qty > 0 && qty <= 2) tips.push('Já está em promoção mas ainda sai pouco — avalie mudar o posicionamento ou agrupar em "leve 3 pague 2".');
-    if (p.ispromocao && qty === 0) tips.push('Está marcado como promoção, mas sem vendas — reveja o preço promocional e o destaque na vitrine.');
-    if (p.isdestaque && qty <= 2) tips.push('É destaque, mas com baixa saída — experimente reposicionar na grade ou usar em kits.');
-    if (p.visivel === false) tips.push('Produto oculto da vitrine — relembre se deve estar visível antes de investir em promoção.');
-    if (tips.length < 2) tips.push('Use em "casa cheia" de kits: combine com outros itens da mesma categoria (' + escapeHtml(p.categoria || 'geral') + ') para aumentar o ticket médio.');
-    tips.push('Crie um pente de desconto progressivo no WhatsApp: leve 5+ unidades e ganhe 10% de desconto.');
-    if (tips.length < 3) tips.push('Destaque o produto em uma campanha de WhatsApp para lojistas da sua base de clientes.');
-    return tips.slice(0, 3).join(' ');
+function renderAbcCurve() {
+    const el = document.getElementById('abcGauge');
+    if (!el) return;
+
+    const mapa = {};
+    getSalesInPeriod(currentChartPeriod).forEach(q => {
+        (Array.isArray(q.itens) ? q.itens : []).forEach(it => {
+            const codigo = String(it.codigo || '').trim();
+            const prod = productByCode(codigo);
+            const nome = String(it.nome || (prod && prod.nome) || codigo || 'Sem descrição').trim() || 'Sem descrição';
+            const chave = (codigo || nome).toLowerCase();
+            if (!mapa[chave]) mapa[chave] = {
+                nome,
+                categoria: String(it.categoria || (prod && prod.categoria) || 'Sem categoria'),
+                total: 0,
+                qtd: 0
+            };
+            const sub = itemSubtotalForSt(it);
+            const aliquota = itemIcmsRate(it);
+            mapa[chave].total += sub + (aliquota > 0 ? sub * aliquota / 100 : 0);
+            mapa[chave].qtd += Number(it.quantidade) || 0;
+        });
+    });
+
+    const itens = Object.values(mapa).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'));
+    const total = itens.reduce((s, x) => s + x.total, 0);
+    const resumo = { A: { total: 0, qtd: 0, produtos: 0 }, B: { total: 0, qtd: 0, produtos: 0 }, C: { total: 0, qtd: 0, produtos: 0 } };
+    let acumulado = 0;
+    itens.forEach(x => {
+        const pct = total > 0 ? x.total / total * 100 : 0;
+        const antes = acumulado;
+        acumulado += pct;
+        const classe = antes < 80 ? 'A' : antes < 95 ? 'B' : 'C';
+        resumo[classe].total += x.total;
+        resumo[classe].qtd += x.qtd;
+        resumo[classe].produtos += 1;
+    });
+    const participacao = chave => total > 0 ? resumo[chave].total / total * 100 : 0;
+
+    const GAP = 0.006;
+    let inicio = 0;
+    let arcos = '';
+    ABC_FAIXAS.forEach(f => {
+        const fracao = participacao(f.chave) / 100;
+        if (fracao <= 0) return;
+        const de = inicio + (inicio > 0 ? GAP / 2 : 0);
+        const ate = inicio + fracao - (inicio + fracao < 1 ? GAP / 2 : 0);
+        if (ate > de) arcos += `<path class="abc-seg abc-seg-${f.cor}" d="${abcArcPath(de, ate)}"/>`;
+        inicio += fracao;
+    });
+
+    const valorCentro = Math.abs(total) >= 1000000 ? jpMoneyShort(total) : formatPrice(total);
+    const aria = ABC_FAIXAS.map(f => `${f.nome}: ${formatPrice(resumo[f.chave].total)} (${participacao(f.chave).toFixed(1)}%)`).join('; ');
+    const legenda = ABC_FAIXAS.map(f => {
+        const r = resumo[f.chave];
+        const p = participacao(f.chave);
+        const itensTxt = r.produtos === 1 ? '1 produto' : r.produtos + ' produtos';
+        const qtdTxt = jpInt(r.qtd) + (r.qtd === 1 ? ' item' : ' itens');
+        return `<div class="abc-legend-row abc-${f.cor}">
+            <span class="abc-tag">${f.chave}</span>
+            <div class="abc-meta"><strong>${f.nome}</strong><small>${itensTxt} · ${qtdTxt}</small></div>
+            <div class="abc-values"><strong>${formatPrice(r.total)}</strong><em>${p.toFixed(1)}%</em></div>
+        </div>`;
+    }).join('');
+
+    el.innerHTML = `
+        <div class="abc-dial">
+            <svg viewBox="0 0 260 140" role="img" aria-label="Meia rosca da curva ABC — ${escapeHtml(aria)}">
+                <title>Curva ABC — faturamento por produto</title>
+                <path class="abc-track" d="${abcArcPath(0, 1)}"/>
+                ${arcos}
+                <text class="abc-center-label" x="130" y="80">Faturamento</text>
+                <text class="abc-center-value" x="130" y="108">${escapeHtml(valorCentro)}</text>
+            </svg>
+        </div>
+        <div class="abc-legend">${legenda}</div>
+        <div class="abc-foot"><i class="fas fa-circle-info"></i> ${total > 0 ? 'A até 80% · B até 95% · C restante' : 'Nenhuma venda concluída neste período.'}</div>
+    `;
 }
 
 // ---------- Overview ----------
@@ -627,8 +669,10 @@ function updateChartTitles() {
     const g = GROUP_LABELS[currentChartGroup] || 'Java';
     const qTitle = document.getElementById('chartQuotesTitle');
     const pTitle = document.getElementById('chartPaymentsTitle');
+    const abcTitle = document.getElementById('abcCurveTitle');
     if (qTitle) qTitle.innerHTML = '<i class="fas fa-chart-line"></i> Total em Vendas (R$) — ' + g;
     if (pTitle) pTitle.innerHTML = '<i class="fas fa-chart-column"></i> Vendas por categoria — ' + g;
+    if (abcTitle) abcTitle.innerHTML = '<i class="fas fa-chart-pie"></i> Curva ABC — Faturamento — ' + g;
 }
 
 async function renderOverview() {
@@ -656,7 +700,7 @@ async function renderOverview() {
     buildPaymentChart();
     renderTopClients();
     renderTopSellers();
-    renderLowSellers();
+    renderAbcCurve();
     renderGoalsCharts();
 }
 

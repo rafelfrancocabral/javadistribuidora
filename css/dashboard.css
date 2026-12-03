@@ -1012,6 +1012,31 @@ body { font:400 15px/1.45 var(--jp-body); background:var(--jp-bg); color:var(--j
 .jp-bar .t i { display:block; height:100%; border-radius:99px; width:0; background:var(--c); transition:width .8s cubic-bezier(.2,.8,.2,1); }
 .jp-bar em { font-style:normal; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
 
+/* meia rosca — curva ABC de faturamento por produto */
+.abc-gauge { display:flex; flex-direction:column; gap:12px; }
+.abc-dial { width:100%; max-width:320px; margin:0 auto; }
+.abc-dial svg { display:block; width:100%; height:auto; overflow:visible; }
+.abc-track, .abc-seg { fill:none; stroke-width:22; stroke-linecap:round; }
+.abc-track { stroke:var(--jp-soft); }
+.abc-seg-a { stroke:var(--jp-ok); }
+.abc-seg-b { stroke:var(--jp-brand); }
+.abc-seg-c { stroke:var(--jp-brand2); }
+.abc-center-label { fill:var(--jp-muted); font:600 12px var(--jp-body); text-anchor:middle; }
+.abc-center-value { fill:var(--jp-text); font:700 22px var(--jp-display); text-anchor:middle; font-variant-numeric:tabular-nums; }
+.abc-legend { display:flex; flex-direction:column; gap:6px; }
+.abc-legend-row { --c:var(--jp-brand); display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:10px; align-items:center; padding:7px 9px; border-radius:12px; background:var(--jp-soft); }
+.abc-a { --c:var(--jp-ok); }
+.abc-b { --c:var(--jp-brand); }
+.abc-c { --c:var(--jp-brand2); }
+.abc-tag { width:24px; height:24px; border-radius:8px; display:grid; place-items:center; font:700 12px var(--jp-display); color:#fff; background:var(--c); }
+.abc-meta { min-width:0; }
+.abc-meta strong { display:block; font:700 13px var(--jp-body); color:var(--jp-text); }
+.abc-meta small { display:block; font-size:11px; color:var(--jp-muted); }
+.abc-values { text-align:right; font-variant-numeric:tabular-nums; }
+.abc-values strong { display:block; font:700 13px var(--jp-display); color:var(--jp-text); }
+.abc-values em { display:block; font-style:normal; font-size:11px; color:var(--jp-muted); }
+.abc-foot { display:flex; align-items:center; gap:6px; color:var(--jp-muted); font-size:.72rem; }
+
 /* listas */
 .dash-panel h3 { font:600 17px/1.2 var(--jp-display); color:var(--jp-text); }
 .top-client, .top-seller { border-top:1px solid var(--jp-line); border-bottom:0; border-radius:10px; transition:background .15s; }
@@ -1062,6 +1087,9 @@ body { font:400 15px/1.45 var(--jp-body); background:var(--jp-bg); color:var(--j
     .jp-ring { width:70px; height:70px; }
     .jp-ring svg { width:70px; height:70px; }
     .jp-goalhead { gap:10px; }
+    .abc-dial { max-width:280px; }
+    .abc-center-value { font-size:20px; }
+    .abc-legend-row { gap:8px; padding:6px 8px; }
 }
 @media (prefers-reduced-motion:reduce) {
     * { animation:none!important; transition:none!important; }

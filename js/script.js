@@ -48,6 +48,7 @@ document.addEventListener('campanha:mudou', () => {
     if (!_allProducts.length) return;
     renderCategoryPills();
     renderCatalog();
+    montarVitrinesHero();
 });
 // Preço promocional vale para "Em promoção" ou, durante a campanha, para o selo da campanha.
 function precoPromocionalAtivo(p) {
@@ -185,6 +186,8 @@ function refreshClientAuthUI() {
     const heroLogged = document.getElementById('heroLoggedCard');
     if (heroGuest) heroGuest.style.display = isClientLoggedIn() ? 'none' : '';
     if (heroLogged) heroLogged.style.display = isClientLoggedIn() ? '' : 'none';
+    // Preços das vitrines dependem do login: atualiza sem recarregar a página.
+    if (_allProducts.length) montarVitrinesHero();
 }
 
 // ============ Produtos ============
@@ -594,6 +597,167 @@ function openProductModal(productId) {
 function closeProductModal() {
     document.getElementById('productOverlay').classList.remove('active');
     document.body.style.overflow = '';
+}
+
+// ---------- Vitrines 3D dos heroes (Super Natal / Queima de Estoque) ----------
+// Cada vitrine escolhe produtos reais do catálogo por palavra-chave, mostra a
+// foto principal com preço e permite trocar o destaque ou abrir o produto.
+const VITRINE_REGRAS = {
+    natal: {
+        regras: [/trena irwin 8/i, /luva hand grip/i, /disco diamantado porcelanato/i],
+        fallback: [/trena/i, /luva/i, /disco diamantado/i]
+    },
+    queima: {
+        regras: [/lona pl[áa]stica preta/i, /disco de lixa com velcro 125 mm #100/i, /mangueira de jardim refor[cç]ada 20/i],
+        fallback: [/lona pl[áa]stica/i, /disco de lixa/i, /mangueira de jardim/i]
+    }
+};
+
+function prefereMenosMovimentoSite() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function selecionarProdutosVitrine(regras, fallback) {
+    const comImagem = _allProducts.filter(p => p.imagens && p.imagens[0]);
+    const usados = new Set();
+    const escolhidos = [];
+    const tentar = (lista) => {
+        (lista || []).forEach(re => {
+            if (escolhidos.length >= 3) return;
+            const p = comImagem.find(x => !usados.has(x.id) && re.test(x.nome || ''));
+            if (p) { usados.add(p.id); escolhidos.push(p); }
+        });
+    };
+    tentar(regras);
+    if (escolhidos.length < 3) tentar(fallback);
+    if (escolhidos.length < 3) {
+        comImagem
+            .slice()
+            .sort((a, b) => (b.isDestaque ? 1 : 0) - (a.isDestaque ? 1 : 0))
+            .forEach(p => {
+                if (escolhidos.length < 3 && !usados.has(p.id)) { usados.add(p.id); escolhidos.push(p); }
+            });
+    }
+    return escolhidos;
+}
+
+function precoVitrineHtml(p) {
+    if (!isClientLoggedIn()) return priceLocked();
+    const hasPromo = precoPromocionalAtivo(p);
+    const preco = hasPromo ? p.precoPromocional : p.preco;
+    const unidade = p.unidade ? '<span class="stage-unit">/' + escapeHtml(p.unidade) + '</span>' : '';
+    return (hasPromo ? '<s>' + formatPrice(p.preco) + '</s>' : '') +
+        '<strong>' + formatPrice(preco) + '</strong>' + unidade;
+}
+
+function montarVitrine(stage) {
+    const modo = stage.getAttribute('data-mode');
+    const cfg = VITRINE_REGRAS[modo];
+    if (!cfg) return;
+
+    const produtos = selecionarProdutosVitrine(cfg.regras, cfg.fallback);
+    if (!produtos.length) {
+        stage.classList.add('is-empty');
+        return;
+    }
+    stage.classList.remove('is-empty');
+
+    const imgEl = stage.querySelector('[data-stage-img]');
+    const brandEl = stage.querySelector('[data-stage-brand]');
+    const nameEl = stage.querySelector('[data-stage-name]');
+    const priceEl = stage.querySelector('[data-stage-price]');
+    const thumbsEl = stage.querySelector('[data-stage-thumbs]');
+    const mainBtn = stage.querySelector('[data-stage-main]');
+    if (!imgEl || !brandEl || !nameEl || !priceEl || !thumbsEl || !mainBtn) return;
+
+    if (stage._vitrineTimer) { clearInterval(stage._vitrineTimer); stage._vitrineTimer = null; }
+    let index = Math.min(stage._vitrineIndex || 0, produtos.length - 1);
+    let pausadoPorPonteiro = false;
+
+    thumbsEl.innerHTML = produtos.map((p, i) => {
+        const imagem = getThumbUrl(p.imagens[0]);
+        return '<button type="button" class="stage-thumb" role="tab" aria-selected="' + (i === index) +
+            '" aria-label="' + escapeHtml(p.nome || 'Produto') + '" data-index="' + i + '">' +
+            '<img src="' + escapeHtml(imagem) + '" alt="" loading="lazy" decoding="async">' +
+            '</button>';
+    }).join('');
+
+    function render(i, animar) {
+        index = i;
+        stage._vitrineIndex = i;
+        const p = produtos[i];
+        const imagem = getThumbUrl(p.imagens[0]);
+        imgEl.src = imagem;
+        imgEl.alt = p.nome || '';
+        brandEl.textContent = p.marca || p.categoria || 'Java Distribuidora';
+        nameEl.textContent = p.nome || 'Produto em destaque';
+        priceEl.innerHTML = precoVitrineHtml(p);
+        mainBtn.setAttribute('aria-label', 'Abrir ' + (p.nome || 'produto em destaque'));
+        thumbsEl.querySelectorAll('.stage-thumb').forEach((btn, bi) => {
+            const ativo = bi === i;
+            btn.classList.toggle('is-active', ativo);
+            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+            btn.tabIndex = ativo ? 0 : -1;
+        });
+        if (animar) {
+            mainBtn.classList.remove('swap');
+            void mainBtn.offsetWidth;
+            mainBtn.classList.add('swap');
+        }
+    }
+
+    function pararCiclo() {
+        if (stage._vitrineTimer) { clearInterval(stage._vitrineTimer); stage._vitrineTimer = null; }
+    }
+
+    function iniciarCiclo() {
+        pararCiclo();
+        if (produtos.length < 2 || prefereMenosMovimentoSite()) return;
+        stage._vitrineTimer = setInterval(function () {
+            if (document.visibilityState === 'hidden' || !stage.offsetParent) return;
+            render((index + 1) % produtos.length, true);
+        }, 4800);
+    }
+
+    thumbsEl.onclick = function (e) {
+        const btn = e.target.closest('.stage-thumb');
+        if (!btn) return;
+        const i = Number(btn.getAttribute('data-index'));
+        if (!Number.isFinite(i) || i === index) return;
+        render(i, true);
+        // Reinicia o ciclo apenas se o ponteiro/foco não estiverem pausando.
+        if (!pausadoPorPonteiro && !stage.contains(document.activeElement)) iniciarCiclo();
+    };
+
+    mainBtn.onclick = function () {
+        const p = produtos[index];
+        if (p) openProductModal(p.id);
+    };
+
+    // Só pausa no hover em ponteiro de mouse (no toque o ciclo continua).
+    stage.onpointerenter = function (e) {
+        if (e.pointerType !== 'mouse') return;
+        pausadoPorPonteiro = true;
+        pararCiclo();
+    };
+    stage.onpointerleave = function (e) {
+        if (e.pointerType !== 'mouse') return;
+        pausadoPorPonteiro = false;
+        iniciarCiclo();
+    };
+    stage.onfocusin = pararCiclo;
+    stage.onfocusout = function (e) {
+        if (!stage.contains(e.relatedTarget)) iniciarCiclo();
+    };
+
+    render(index, false);
+    stage.classList.add('is-ready');
+    iniciarCiclo();
+}
+
+function montarVitrinesHero() {
+    if (!_allProducts.length) return;
+    document.querySelectorAll('[data-stage]').forEach(montarVitrine);
 }
 
 // ---------- Checkout ----------
@@ -1413,6 +1577,7 @@ document.addEventListener('DOMContentLoaded', function () {
     Promise.all([loadProducts(), loadCategories()]).then(() => {
         renderCategoryPills();
         renderCatalog();
+        montarVitrinesHero();
     });
 });
 

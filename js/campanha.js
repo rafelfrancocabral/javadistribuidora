@@ -286,6 +286,55 @@ window.CAMPANHA = {
         });
     }
 
+    // Inclina o palco das vitrines seguindo o mouse (só em ponteiro fino).
+    function ligarTiltHero() {
+        if (prefereMenosMovimento()) return;
+        var ponteiroFino = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (!ponteiroFino) return;
+
+        document.querySelectorAll('[data-tilt]').forEach(function (stage) {
+            var rect = null;
+            var ultimo = 0;
+
+            function reset() {
+                stage.classList.remove('is-tilting');
+                stage.style.setProperty('--rx', '0deg');
+                stage.style.setProperty('--ry', '0deg');
+                stage.style.setProperty('--mx', '50%');
+                stage.style.setProperty('--my', '30%');
+            }
+
+            stage.addEventListener('pointerenter', function (e) {
+                if (e.pointerType && e.pointerType !== 'mouse') return;
+                rect = stage.getBoundingClientRect();
+                stage.classList.add('is-tilting');
+            });
+
+            stage.addEventListener('pointermove', function (e) {
+                if (e.pointerType && e.pointerType !== 'mouse') return;
+                if (!rect) rect = stage.getBoundingClientRect();
+                var agora = Date.now();
+                if (agora - ultimo < 16) return;
+                ultimo = agora;
+                var px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                var py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+                stage.style.setProperty('--rx', ((0.5 - py) * 9).toFixed(2) + 'deg');
+                stage.style.setProperty('--ry', ((px - 0.5) * 11).toFixed(2) + 'deg');
+                stage.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+                stage.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+            });
+
+            stage.addEventListener('pointerleave', function () {
+                rect = null;
+                reset();
+            });
+
+            // Mantém o brilho alinhado após rolagem ou redimensionamento.
+            window.addEventListener('scroll', function () { rect = null; }, { passive: true });
+            window.addEventListener('resize', function () { rect = null; });
+        });
+    }
+
     // Aplica a campanha em vigor: hero inicial, classe no <html>,
     // links de "Início" e contagem regressiva.
     function aplicar() {
@@ -392,6 +441,7 @@ window.CAMPANHA = {
 
     document.addEventListener('DOMContentLoaded', function () {
         criarSetasHero();
+        ligarTiltHero();
         ligarPausaRotacao();
         aplicar();
         iniciarContagem();

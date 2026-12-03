@@ -136,7 +136,7 @@ function jpInitUI() {
 }
 
 // ---------- Navigation ----------
-const VIEW_TITLES = { 'dashboard': 'Painel do Lojista', 'orcamentos': 'Gerenciar Orçamentos', 'produtos': 'Gerenciar Produtos', 'categorias': 'Gerenciar Categorias', 'clientes': 'Gerenciar Clientes', 'agendar': 'Agendar Visita', 'playbook': 'Playbook — Metas e Estratégias', 'tracker': 'Tracker — Atividades', 'log': 'Log — Buscas', 'prize': 'Prize — Regras de Prêmios', 'rules': 'Rules — Regras de Pontuação', 'league': 'League — Pontos e Resgates' };
+const VIEW_TITLES = { 'dashboard': 'Painel do Lojista', 'orcamentos': 'Gerenciar Orçamentos', 'produtos': 'Gerenciar Produtos', 'categorias': 'Gerenciar Categorias', 'clientes': 'Gerenciar Clientes', 'base': 'Base — Clientes e Recompra', 'agendar': 'Agendar Visita', 'playbook': 'Playbook — Metas e Estratégias', 'tracker': 'Tracker — Atividades', 'log': 'Log — Buscas', 'prize': 'Prize — Regras de Prêmios', 'rules': 'Rules — Regras de Pontuação', 'league': 'League — Pontos e Resgates' };
 
 function setCurrentGroup(group) {
     currentChartGroup = group;
@@ -156,6 +156,7 @@ function switchView(view) {
     if (view === 'produtos') renderProducts();
     if (view === 'categorias') renderCategories();
     if (view === 'clientes') renderClients();
+    if (view === 'base') renderBase();
     if (view === 'agendar') { renderAgenda(); renderVisitLeads(); renderVisitFrequencia(); }
     if (view === 'playbook') renderPlaybook();
     if (view === 'tracker') renderTracker();
@@ -662,6 +663,275 @@ function renderAbcCurve() {
     `;
 }
 
+// ---------- Base: perfil de compra, recompra e visitas ----------
+// Usa o histórico completo (vendas concluídas) da linha selecionada.
+const BASE_DAY = 86400000;
+const BASE_STATUS = {
+    recompra: { label: 'Na hora de recomprar', cls: 'recompra', icon: 'fa-rotate' },
+    visita: { label: 'Precisa de visita', cls: 'visita', icon: 'fa-user-clock' },
+    'em-dia': { label: 'Em dia', cls: 'em-dia', icon: 'fa-circle-check' }
+};
+let baseStatusFilter = 'all';
+
+function baseInitials(nome) {
+    const parts = String(nome || '?').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+
+function basePhone(cli) {
+    return cli && cli.telefone ? String(cli.telefone).replace(/\D/g, '') : '';
+}
+
+function baseWhatsApp(cli, message) {
+    const phone = basePhone(cli);
+    return phone ? 'https://wa.me/55' + phone + '?text=' + encodeURIComponent(message) : '';
+}
+
+function baseStatusInfo(row) {
+    if (row.status === 'em-dia' && row.primeira) return { label: '1ª compra', cls: 'em-dia', icon: 'fa-seedling' };
+    return BASE_STATUS[row.status] || BASE_STATUS['em-dia'];
+}
+
+function baseDaysText(days) {
+    if (days <= 0) return 'hoje';
+    return days === 1 ? '1 dia' : days + ' dias';
+}
+
+function baseNextText(row) {
+    if (!row.next) return '—';
+    const diff = Math.round((row.next - Date.now()) / BASE_DAY);
+    if (diff > 0) return 'em ' + (diff === 1 ? '1 dia' : diff + ' dias');
+    if (diff === 0) return 'hoje';
+    const atraso = -diff;
+    return 'atrasada há ' + (atraso === 1 ? '1 dia' : atraso + ' dias');
+}
+
+function baseWhatsMessage(row) {
+    if (row.status === 'visita') {
+        const ritmo = row.avgDays ? ' Seu ritmo habitual é de aproximadamente ' + Math.round(row.avgDays) + ' dias.' : '';
+        return 'Olá! Notamos que já faz ' + row.daysSince + ' dias desde sua última compra.' + ritmo + ' Queremos agendar uma visita para apresentar as novidades e novas condições.';
+    }
+    if (row.status === 'recompra') {
+        const cat = row.topCats.length ? ' de ' + row.topCats[0].nome : '';
+        return 'Olá! Pelo seu histórico de compras, já está na hora de repor seus produtos' + cat + '. Podemos preparar um orçamento com as melhores condições?';
+    }
+    return 'Olá! Tudo bem? Queremos saber se precisa repor algum produto. Estamos à disposição para ajudar.';
+}
+
+function buildClientBase(group = currentChartGroup) {
+    const mapa = {};
+    const linha = String(group || 'java').toLowerCase();
+
+    quotes.forEach(q => {
+        if (String(q.status || '').toLowerCase() !== 'concluido') return;
+        if (String(q.linha || 'java').toLowerCase() !== linha) return;
+        const data = saleDate(q);
+        if (!data || isNaN(data.getTime())) return;
+
+        const cli = findQuoteClient(q);
+        const email = String((cli && cli.email) || q.email || '').trim().toLowerCase();
+        const nomeQ = String(q.nome_cliente || '').trim().toLowerCase();
+        const chave = cli ? 'id:' + cli.id : (email ? 'email:' + email : 'nome:' + nomeQ);
+        if (!chave || chave === 'nome:') return;
+
+        if (!mapa[chave]) {
+            mapa[chave] = {
+                id: cli ? cli.id : null,
+                nome: (cli && cli.razao_social) || q.nome_cliente || q.email || 'Cliente',
+                email,
+                telefone: (cli && cli.telefone) || q.telefone || '',
+                cnpj: (cli && cli.cnpj) || '',
+                total: 0, compras: 0, qtd: 0, dates: [], cats: {}
+            };
+        }
+        const row = mapa[chave];
+        row.total += quoteTotalWithSt(q);
+        row.compras += 1;
+        row.dates.push(data.getTime());
+
+        (Array.isArray(q.itens) ? q.itens : []).forEach(it => {
+            const prod = productByCode(it.codigo) || products.find(p => p.nome && p.nome === it.nome);
+            const cat = String(it.categoria || (prod && prod.categoria) || 'Sem categoria');
+            const sub = itemSubtotalForSt(it);
+            const rate = itemIcmsRate(it);
+            const valor = sub + (rate > 0 ? sub * rate / 100 : 0);
+            if (!row.cats[cat]) row.cats[cat] = { nome: cat, total: 0, qtd: 0 };
+            row.cats[cat].total += valor;
+            row.cats[cat].qtd += Number(it.quantidade) || 0;
+            row.qtd += Number(it.quantidade) || 0;
+        });
+    });
+
+    const agora = Date.now();
+    return Object.values(mapa).map(row => {
+        row.dates.sort((a, b) => a - b);
+        let soma = 0, intervalos = 0;
+        for (let i = 1; i < row.dates.length; i++) {
+            const gap = (row.dates[i] - row.dates[i - 1]) / BASE_DAY;
+            if (gap > 0) { soma += gap; intervalos += 1; }
+        }
+        const avgDays = intervalos ? soma / intervalos : null;
+        const last = row.dates[row.dates.length - 1];
+        const daysSince = Math.max(0, Math.floor((agora - last) / BASE_DAY));
+        const ratio = avgDays ? daysSince / avgDays : null;
+        let status = 'em-dia';
+        if (!avgDays) {
+            if (daysSince >= 45) status = 'visita';
+        } else if (ratio >= 2) {
+            status = 'visita';
+        } else if (ratio >= 1) {
+            status = 'recompra';
+        }
+        const cats = Object.values(row.cats).sort((a, b) => b.total - a.total);
+        return Object.assign(row, {
+            avgDays, last, daysSince, ratio, status,
+            primeira: row.compras < 2,
+            ticket: row.compras ? row.total / row.compras : 0,
+            cats, topCats: cats.slice(0, 3),
+            next: avgDays ? last + avgDays * BASE_DAY : null
+        });
+    }).sort((a, b) => {
+        const ordem = { visita: 0, recompra: 1, 'em-dia': 2 };
+        return (ordem[a.status] - ordem[b.status])
+            || ((b.ratio || 0) - (a.ratio || 0))
+            || (b.total - a.total);
+    });
+}
+
+function baseSummary(rows) {
+    const total = rows.reduce((s, r) => s + r.total, 0);
+    const compras = rows.reduce((s, r) => s + r.compras, 0);
+    const intervalos = rows.filter(r => r.avgDays).map(r => r.avgDays);
+    return {
+        clientes: rows.length,
+        compras,
+        total,
+        ticket: compras ? total / compras : 0,
+        avgGeral: intervalos.length ? intervalos.reduce((s, x) => s + x, 0) / intervalos.length : null,
+        recompra: rows.filter(r => r.status === 'recompra'),
+        visita: rows.filter(r => r.status === 'visita'),
+        emDia: rows.filter(r => r.status === 'em-dia')
+    };
+}
+
+function baseKpisHtml(s) {
+    return `
+        <div class="base-kpi k-base"><span class="l"><i class="fas fa-users"></i>Base ativa</span><strong class="n">${jpInt(s.clientes)}</strong><span class="s">clientes com compra concluída</span></div>
+        <div class="base-kpi k-recompra"><span class="l"><i class="fas fa-rotate"></i>Na hora de recomprar</span><strong class="n">${jpInt(s.recompra.length)}</strong><span class="s">passaram do intervalo médio</span></div>
+        <div class="base-kpi k-visita"><span class="l"><i class="fas fa-user-clock"></i>Para visitar</span><strong class="n">${jpInt(s.visita.length)}</strong><span class="s">2× o intervalo ou 45+ dias</span></div>
+        <div class="base-kpi k-emdia"><span class="l"><i class="fas fa-circle-check"></i>Em dia</span><strong class="n">${jpInt(s.emDia.length)}</strong><span class="s">dentro do ritmo de compra</span></div>
+        <div class="base-kpi k-ticket"><span class="l"><i class="fas fa-receipt"></i>Ticket médio</span><strong class="n">${formatPrice(s.ticket)}</strong><span class="s">${s.avgGeral ? 'recompra a cada ~' + Math.round(s.avgGeral) + ' dias' : 'sem histórico de intervalo'}</span></div>
+    `;
+}
+
+function baseCatsHtml(row) {
+    if (!row.topCats.length) return '<span class="base-cat">Sem categoria</span>';
+    return row.topCats.map(c => {
+        const pct = row.total > 0 ? c.total / row.total * 100 : 0;
+        return `<span class="base-cat" title="${escapeHtml(jpInt(c.qtd))} itens">${escapeHtml(c.nome)} <em>${pct.toFixed(0)}%</em></span>`;
+    }).join('');
+}
+
+function baseCardHtml(row) {
+    const st = baseStatusInfo(row);
+    const meta = [];
+    if (row.email) meta.push(`<span><i class="fas fa-envelope"></i>${escapeHtml(row.email)}</span>`);
+    if (row.cnpj) meta.push(`<span><i class="fas fa-building"></i>${escapeHtml(formatCnpj(row.cnpj))}</span>`);
+    if (row.telefone) meta.push(`<span><i class="fas fa-phone"></i>${escapeHtml(row.telefone)}</span>`);
+    const wa = baseWhatsApp(row, baseWhatsMessage(row));
+    return `<article class="base-card is-${st.cls}">
+        <div class="base-card-top">
+            <div class="base-avatar">${escapeHtml(baseInitials(row.nome))}</div>
+            <div class="base-id">
+                <div class="base-name">${escapeHtml(row.nome)} <span class="base-badge is-${st.cls}"><i class="fas ${st.icon}"></i>${st.label}</span></div>
+                <div class="base-meta">${meta.join('') || '<span>Sem contato cadastrado</span>'}</div>
+            </div>
+            <div class="base-ticket"><span>Ticket médio</span><strong>${formatPrice(row.ticket)}</strong></div>
+        </div>
+        <div class="base-stats">
+            <div class="base-stat"><span>Compras</span><b>${jpInt(row.compras)}</b></div>
+            <div class="base-stat"><span>Última compra</span><b>há ${baseDaysText(row.daysSince)}</b></div>
+            <div class="base-stat"><span>Média entre compras</span><b>${row.avgDays ? Math.round(row.avgDays) + ' dias' : '—'}</b></div>
+            <div class="base-stat"><span>Próxima prevista</span><b>${baseNextText(row)}</b></div>
+        </div>
+        <div class="base-cats"><span class="base-cats-label">Mais compradas</span>${baseCatsHtml(row)}</div>
+        <div class="base-actions">${wa ? `<a class="btn btn-primary btn-sm" href="${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : '<span class="base-no-contact"><i class="fas fa-phone-slash"></i> Sem telefone</span>'}</div>
+    </article>`;
+}
+
+function renderBase() {
+    const rows = buildClientBase();
+    const summary = baseSummary(rows);
+    const kpis = document.getElementById('baseKpis');
+    if (kpis) kpis.innerHTML = baseKpisHtml(summary);
+    const sub = document.getElementById('baseSubtitle');
+    if (sub) sub.textContent = 'Histórico completo · Linha ' + (GROUP_LABELS[currentChartGroup] || 'Java') + ' · ' + rows.length + (rows.length === 1 ? ' cliente' : ' clientes');
+    renderBaseList(rows);
+}
+
+function renderBaseList(rows) {
+    const el = document.getElementById('baseList');
+    if (!el) return;
+    if (!rows) rows = buildClientBase();
+    const search = String((document.getElementById('baseSearch') || {}).value || '').trim().toLowerCase();
+    const digits = search.replace(/\D/g, '');
+    let list = rows;
+    if (baseStatusFilter !== 'all') list = list.filter(r => r.status === baseStatusFilter);
+    if (search) {
+        list = list.filter(r => {
+            const alvo = [r.nome, r.email, r.cnpj, r.telefone].join(' ').toLowerCase();
+            return alvo.includes(search)
+                || (digits && String(r.cnpj || '').replace(/\D/g, '').includes(digits))
+                || (digits && String(r.telefone || '').replace(/\D/g, '').includes(digits))
+                || r.cats.some(c => c.nome.toLowerCase().includes(search));
+        });
+    }
+    if (!list.length) {
+        el.innerHTML = '<div class="base-empty"><i class="fas fa-users"></i><p>Nenhum cliente encontrado com esse filtro.</p></div>';
+        return;
+    }
+    el.innerHTML = list.map(baseCardHtml).join('');
+}
+
+function baseMiniHtml(row) {
+    const cat = row.topCats.length ? row.topCats[0] : null;
+    const catTxt = cat ? escapeHtml(cat.nome) + ' · ' + (row.total > 0 ? Math.round(cat.total / row.total * 100) : 0) + '% do faturamento' : 'Sem categoria';
+    const ritmo = row.avgDays ? 'compra a cada ~' + Math.round(row.avgDays) + ' d' : 'primeira compra';
+    return `<div class="base-mini">
+        <div class="base-mini-top"><strong>${escapeHtml(row.nome)}</strong><em>há ${baseDaysText(row.daysSince)}</em></div>
+        <div class="base-mini-meta">ticket <b>${formatPrice(row.ticket)}</b> · ${ritmo}${row.next ? ' · recompra ' + baseNextText(row) : ''}</div>
+        <div class="base-mini-cats">${catTxt}</div>
+    </div>`;
+}
+
+function renderBaseOverview() {
+    if (!document.getElementById('baseDash')) return;
+    const rows = buildClientBase();
+    const s = baseSummary(rows);
+    const title = document.getElementById('baseDashTitle');
+    if (title) title.innerHTML = '<i class="fas fa-people-group"></i> Base — Recompra e Visitas — ' + (GROUP_LABELS[currentChartGroup] || 'Java');
+    const sub = document.getElementById('baseDashSub');
+    if (sub) sub.textContent = 'Histórico completo · ' + rows.length + (rows.length === 1 ? ' cliente comprador' : ' clientes compradores') + (s.avgGeral ? ' · recompra média de ' + Math.round(s.avgGeral) + ' dias' : '');
+    const kpis = document.getElementById('baseDashKpis');
+    if (kpis) kpis.innerHTML = baseKpisHtml(s);
+    const rc = document.getElementById('baseDashRecompraCount');
+    const vc = document.getElementById('baseDashVisitaCount');
+    if (rc) rc.textContent = s.recompra.length;
+    if (vc) vc.textContent = s.visita.length;
+    const recompraEl = document.getElementById('baseDashRecompra');
+    const visitaEl = document.getElementById('baseDashVisita');
+    if (recompraEl) recompraEl.innerHTML = s.recompra.length
+        ? s.recompra.slice(0, 5).map(baseMiniHtml).join('')
+        : '<div class="base-mini-empty"><i class="fas fa-check-circle"></i> Nenhum cliente passou do intervalo médio agora.</div>';
+    if (visitaEl) visitaEl.innerHTML = s.visita.length
+        ? s.visita.slice(0, 5).map(baseMiniHtml).join('')
+        : '<div class="base-mini-empty"><i class="fas fa-check-circle"></i> Nenhum cliente precisa de visita no momento.</div>';
+    const foot = document.getElementById('baseDashFoot');
+    if (foot) foot.textContent = s.clientes
+        ? 'Recompra = passou do intervalo médio de compras; visita = 2× o intervalo ou 45+ dias sem comprar. ' + s.emDia.length + (s.emDia.length === 1 ? ' cliente em dia.' : ' clientes em dia.')
+        : 'Ainda não há vendas concluídas nesta linha.';
+}
+
 // ---------- Overview ----------
 const GROUP_LABELS = { java: 'Java', dymar: 'Dymar' };
 
@@ -701,6 +971,7 @@ async function renderOverview() {
     renderTopClients();
     renderTopSellers();
     renderAbcCurve();
+    renderBaseOverview();
     renderGoalsCharts();
 }
 
@@ -3003,6 +3274,21 @@ async function deleteGoal(id) {
 document.addEventListener('DOMContentLoaded', function () {
     jpInitUI();
     document.querySelectorAll('.dash-nav-item[data-view]').forEach(item => { item.addEventListener('click', (e) => { e.preventDefault(); switchView(item.dataset.view); }); });
+    const baseSearch = document.getElementById('baseSearch');
+    if (baseSearch) baseSearch.addEventListener('input', () => { clearTimeout(baseSearch._t); baseSearch._t = setTimeout(() => renderBaseList(), 180); });
+    document.querySelectorAll('#baseStatusTabs [data-bstatus]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            baseStatusFilter = btn.dataset.bstatus;
+            document.querySelectorAll('#baseStatusTabs [data-bstatus]').forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-pressed', String(b === btn));
+            });
+            jpPlaceSegments();
+            renderBaseList();
+        });
+    });
+    const baseDashOpen = document.getElementById('baseDashOpen');
+    if (baseDashOpen) baseDashOpen.addEventListener('click', () => switchView('base'));
     document.getElementById('dashMenuToggle').addEventListener('click', () => { document.getElementById('dashSidebar').classList.toggle('open'); });
     document.getElementById('logoutBtn').addEventListener('click', (e) => { e.preventDefault(); if (confirm('Deseja realmente sair?')) { localStorage.removeItem(AUTH_KEY); window.location.href = 'login.html'; } });
     document.querySelectorAll('.chart-tab[data-period]').forEach(tab => { tab.addEventListener('click', () => {

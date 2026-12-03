@@ -11,7 +11,7 @@
     <script>
         try { var _t = localStorage.getItem('jv2_tema'); if (_t === 'dark' || _t === 'light') document.documentElement.dataset.theme = _t; } catch (e) {}
     </script>
-    <link rel="stylesheet" href="css/dashboard.css?v=47">
+    <link rel="stylesheet" href="css/dashboard.css?v=50">
 </head>
 <body>
     <script>
@@ -34,6 +34,7 @@
             <a href="#" class="dash-nav-item" data-view="produtos"><span class="dash-nav-ico"><i class="fas fa-boxes-stacked"></i></span> Produtos</a>
             <a href="#" class="dash-nav-item" data-view="categorias"><span class="dash-nav-ico"><i class="fas fa-folder-tree"></i></span> Categorias</a>
             <a href="#" class="dash-nav-item" data-view="clientes"><span class="dash-nav-ico"><i class="fas fa-users"></i></span> Clientes</a>
+            <a href="#" class="dash-nav-item" data-view="base"><span class="dash-nav-ico"><i class="fas fa-people-group"></i></span> Base</a>
             <a href="#" class="dash-nav-item" data-view="agendar"><span class="dash-nav-ico"><i class="fas fa-calendar-check"></i></span> Agendar Visita</a>
             <a href="#" class="dash-nav-item" data-view="playbook"><span class="dash-nav-ico"><i class="fas fa-bullseye"></i></span> Playbook</a>
             <a href="#" class="dash-nav-item" data-view="tracker"><span class="dash-nav-ico"><i class="fas fa-list-check"></i></span> Tracker</a>
@@ -148,6 +149,28 @@
                     </div>
                 </div>
 
+                <div class="dash-panel base-dash" id="baseDash">
+                    <div class="base-dash-head">
+                        <div>
+                            <h3 id="baseDashTitle"><i class="fas fa-people-group"></i> Base — Recompra e Visitas</h3>
+                            <span class="base-dash-sub" id="baseDashSub">Histórico completo</span>
+                        </div>
+                        <button class="btn btn-ghost btn-sm" type="button" id="baseDashOpen"><i class="fas fa-people-group"></i> Ver Base completa</button>
+                    </div>
+                    <div class="base-kpis" id="baseDashKpis"></div>
+                    <div class="base-dash-grid">
+                        <div class="base-dash-col">
+                            <h4><i class="fas fa-rotate"></i> Na hora de comprar novamente <span id="baseDashRecompraCount">0</span></h4>
+                            <div id="baseDashRecompra"></div>
+                        </div>
+                        <div class="base-dash-col is-visita">
+                            <h4><i class="fas fa-user-clock"></i> Merecem uma visita <span id="baseDashVisitaCount">0</span></h4>
+                            <div id="baseDashVisita"></div>
+                        </div>
+                    </div>
+                    <p class="base-dash-foot"><i class="fas fa-circle-info"></i> <span id="baseDashFoot"></span></p>
+                </div>
+
                 <div id="goalsCharts" style="margin-top:24px;display:none;">
                     <h3 style="margin:0 0 14px;"><i class="fas fa-crosshairs"></i> Acompanhamento de Metas <small class="dash-panel-sub">produtos e clientes — mês atual, comparado ao ritmo do mês</small></h3>
                     <div id="goalsGrid" class="dash-three-col"></div>
@@ -238,6 +261,26 @@
                 <div class="dash-panel">
                     <h3><i class="fas fa-users"></i> Clientes Cadastrados <small class="dash-panel-sub">(somente estes emails podem finalizar o orçamento no checkout)</small></h3>
                     <div id="clientList" class="client-list"></div>
+                </div>
+            </section>
+
+            <!-- ===== Base ===== -->
+            <section class="dash-view" id="view-base" style="display:none;">
+                <div class="base-kpis" id="baseKpis"></div>
+                <div class="dash-toolbar">
+                    <div class="dash-toolbar-left">
+                        <div class="seg" id="baseStatusTabs" role="group" aria-label="Status da base"><i></i>
+                            <button class="group-tab active" data-bstatus="all" aria-pressed="true">Todos</button>
+                            <button class="group-tab" data-bstatus="recompra" aria-pressed="false">Na hora de recomprar</button>
+                            <button class="group-tab" data-bstatus="visita" aria-pressed="false">Para visitar</button>
+                            <button class="group-tab" data-bstatus="em-dia" aria-pressed="false">Em dia</button>
+                        </div>
+                    </div>
+                    <input type="text" id="baseSearch" class="dash-input" placeholder="Buscar por cliente, CNPJ, email ou categoria..." autocomplete="off">
+                </div>
+                <div class="dash-panel">
+                    <h3><i class="fas fa-people-group"></i> Clientes que compraram <small class="dash-panel-sub" id="baseSubtitle">Histórico completo</small></h3>
+                    <div id="baseList" class="base-list"></div>
                 </div>
             </section>
 
@@ -851,7 +894,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/supabase-config.js?v=2"></script>
     <script src="js/r2-config.js?v=3"></script>
-    <script src="js/dashboard.js?v=171"></script>
+    <script src="js/dashboard.js?v=173"></script>
     <script src="js/monthly-report.js?v=4"></script>
 </body>
 </html><!-- redeploy:20261016104944 prize/rules/league -->

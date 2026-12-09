@@ -741,13 +741,19 @@ function buildClientBase(group = currentChartGroup) {
                 email,
                 telefone: (cli && cli.telefone) || q.telefone || '',
                 cnpj: (cli && cli.cnpj) || '',
-                total: 0, compras: 0, qtd: 0, dates: [], cats: {}
+                total: 0, compras: 0, qtd: 0, dates: [], cats: {},
+                lastQuoteId: null, lastQuoteTs: 0
             };
         }
         const row = mapa[chave];
         row.total += quoteTotalWithSt(q);
         row.compras += 1;
         row.dates.push(data.getTime());
+        // Guarda o orçamento concluído mais recente para abrir o PDF direto na Base.
+        if (data.getTime() >= row.lastQuoteTs) {
+            row.lastQuoteTs = data.getTime();
+            row.lastQuoteId = q.id;
+        }
 
         (Array.isArray(q.itens) ? q.itens : []).forEach(it => {
             const prod = productByCode(it.codigo) || products.find(p => p.nome && p.nome === it.nome);
@@ -855,7 +861,7 @@ function baseCardHtml(row) {
             <div class="base-stat"><span>Próxima prevista</span><b>${baseNextText(row)}</b></div>
         </div>
         <div class="base-cats"><span class="base-cats-label">Mais compradas</span>${baseCatsHtml(row)}</div>
-        <div class="base-actions">${wa ? `<a class="btn btn-primary btn-sm" href="${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : '<span class="base-no-contact"><i class="fas fa-phone-slash"></i> Sem telefone</span>'}</div>
+        <div class="base-actions">${row.lastQuoteId ? `<button type="button" class="btn btn-ghost btn-sm" onclick="downloadQuotePDF('${String(row.lastQuoteId)}')" title="Abrir o PDF do último pedido"><i class="fas fa-file-pdf"></i> Ver último pedido</button>` : ''}${wa ? `<a class="btn btn-primary btn-sm" href="${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : '<span class="base-no-contact"><i class="fas fa-phone-slash"></i> Sem telefone</span>'}</div>
     </article>`;
 }
 

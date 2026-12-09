@@ -1079,7 +1079,7 @@ body { font:400 15px/1.45 var(--jp-body); background:var(--jp-bg); color:var(--j
 .base-cats-label { margin-right:2px; color:var(--jp-muted); font-size:.66rem; text-transform:uppercase; letter-spacing:.3px; }
 .base-cat { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:999px; background:var(--jp-soft); color:var(--jp-text); font-size:.72rem; }
 .base-cat em { font-style:normal; color:var(--jp-muted); font-size:.68rem; }
-.base-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:auto; }
+.base-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:auto; }
 .base-no-contact { display:inline-flex; align-items:center; gap:6px; color:var(--jp-muted); font-size:.76rem; }
 .base-empty { grid-column:1/-1; padding:28px 14px; text-align:center; color:var(--jp-muted); }
 .base-empty i { display:block; margin-bottom:8px; font-size:1.8rem; color:var(--jp-line); }

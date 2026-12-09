@@ -718,6 +718,26 @@ function baseWhatsMessage(row) {
     return 'Olá! Tudo bem? Queremos saber se precisa repor algum produto. Estamos à disposição para ajudar.';
 }
 
+function baseActionText(row) {
+    const top = (row.recentCats && row.recentCats.length) ? row.recentCats[0] : null;
+    const catTxt = top
+        ? ' Priorizar ' + top.nome + ' (' + Math.round(top.pct) + '% do valor ' + (row.recentOrders.length === 1 ? 'do último pedido' : 'dos últimos ' + row.recentOrders.length + ' pedidos') + ').'
+        : '';
+    if (row.status === 'visita') {
+        const ritmo = row.avgDays ? ' Ritmo médio de ' + Math.round(row.avgDays) + ' dias entre compras.' : '';
+        return 'Agendar visita: são ' + row.daysSince + ' dias sem compra.' + ritmo + catTxt;
+    }
+    if (row.status === 'recompra') {
+        return 'Entrar em contato para reposição: já passou do intervalo médio' + (row.avgDays ? ' de ' + Math.round(row.avgDays) + ' dias' : '') + '.' + catTxt;
+    }
+    if (row.next) {
+        const diff = Math.round((row.next - Date.now()) / BASE_DAY);
+        const quando = diff > 0 ? 'em ' + diff + (diff === 1 ? ' dia' : ' dias') : diff === 0 ? 'para hoje' : 'atrasada há ' + (-diff) + ' dias';
+        return 'Manter relacionamento. Próxima compra prevista ' + quando + '.' + catTxt;
+    }
+    return 'Acompanhar pós-venda e manter contato para a próxima reposição.' + catTxt;
+}
+
 function buildClientBase(group = currentChartGroup) {
     const mapa = {};
     const linha = String(group || 'java').toLowerCase();
@@ -742,7 +762,7 @@ function buildClientBase(group = currentChartGroup) {
                 telefone: (cli && cli.telefone) || q.telefone || '',
                 cnpj: (cli && cli.cnpj) || '',
                 total: 0, compras: 0, qtd: 0, dates: [], cats: {},
-                lastQuoteId: null, lastQuoteTs: 0
+                orders: [], lastQuoteId: null, lastQuoteTs: 0
             };
         }
         const row = mapa[chave];
@@ -755,6 +775,7 @@ function buildClientBase(group = currentChartGroup) {
             row.lastQuoteId = q.id;
         }
 
+        const orderCats = {};
         (Array.isArray(q.itens) ? q.itens : []).forEach(it => {
             const prod = productByCode(it.codigo) || products.find(p => p.nome && p.nome === it.nome);
             const cat = String(it.categoria || (prod && prod.categoria) || 'Sem categoria');
@@ -765,6 +786,15 @@ function buildClientBase(group = currentChartGroup) {
             row.cats[cat].total += valor;
             row.cats[cat].qtd += Number(it.quantidade) || 0;
             row.qtd += Number(it.quantidade) || 0;
+            orderCats[cat] = (orderCats[cat] || 0) + valor;
+        });
+        row.orders.push({
+            id: q.id,
+            codigo: q.codigo_cliente || '',
+            ts: data.getTime(),
+            total: quoteTotalWithSt(q),
+            cats: orderCats,
+            itens: (Array.isArray(q.itens) ? q.itens.length : 0)
         });
     });
 
@@ -789,11 +819,28 @@ function buildClientBase(group = currentChartGroup) {
             status = 'recompra';
         }
         const cats = Object.values(row.cats).sort((a, b) => b.total - a.total);
+        row.orders.sort((a, b) => b.ts - a.ts);
+        row.orders = row.orders.slice(0, 8);
+        const recentOrders = row.orders.slice(0, 5);
+        const recentMap = {};
+        recentOrders.forEach(o => {
+            Object.keys(o.cats || {}).forEach(cat => {
+                if (!recentMap[cat]) recentMap[cat] = { total: 0, pedidos: 0 };
+                recentMap[cat].total += o.cats[cat];
+                recentMap[cat].pedidos += 1;
+            });
+        });
+        const recentTotal = Object.values(recentMap).reduce((s, x) => s + x.total, 0);
+        const recentCats = Object.entries(recentMap).map(([nome, x]) => ({
+            nome, total: x.total, pedidos: x.pedidos,
+            pct: recentTotal ? x.total / recentTotal * 100 : 0,
+            pctPedidos: recentOrders.length ? x.pedidos / recentOrders.length * 100 : 0
+        })).sort((a, b) => b.total - a.total);
         return Object.assign(row, {
             avgDays, last, daysSince, ratio, status,
             primeira: row.compras < 2,
             ticket: row.compras ? row.total / row.compras : 0,
-            cats, topCats: cats.slice(0, 3),
+            cats, topCats: cats.slice(0, 3), recentOrders, recentCats,
             next: avgDays ? last + avgDays * BASE_DAY : null
         });
     }).sort((a, b) => {
@@ -875,9 +922,7 @@ function renderBase() {
     renderBaseList(rows);
 }
 
-function renderBaseList(rows) {
-    const el = document.getElementById('baseList');
-    if (!el) return;
+function filterBaseRows(rows) {
     if (!rows) rows = buildClientBase();
     const search = String((document.getElementById('baseSearch') || {}).value || '').trim().toLowerCase();
     const digits = search.replace(/\D/g, '');
@@ -892,11 +937,390 @@ function renderBaseList(rows) {
                 || r.cats.some(c => c.nome.toLowerCase().includes(search));
         });
     }
+    return list;
+}
+
+function renderBaseList(rows) {
+    const el = document.getElementById('baseList');
+    if (!el) return;
+    const list = filterBaseRows(rows);
     if (!list.length) {
         el.innerHTML = '<div class="base-empty"><i class="fas fa-users"></i><p>Nenhum cliente encontrado com esse filtro.</p></div>';
         return;
     }
     el.innerHTML = list.map(baseCardHtml).join('');
+}
+
+function downloadBaseReportPDF() {
+    try {
+        toast('Gerando relatório da Base...');
+        if (!window.jspdf || !window.jspdf.jsPDF) { toast('Biblioteca de PDF não carregada (verifique a conexão).', true); return; }
+        const rows = filterBaseRows();
+        if (!rows.length) { toast('Nenhum cliente para incluir no relatório.', true); return; }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+        const pageW = 210, pageH = 297, margin = 14, width = pageW - margin * 2;
+        const pk = [242, 47, 227], pu = [176, 42, 224], dp = [91, 35, 153], ink = [31, 26, 46];
+        const muted = [107, 107, 120], cardBg = [248, 245, 254], cardLine = [228, 214, 249];
+        const zebra = [250, 247, 254], rowLine = [238, 230, 251], codeGray = [141, 138, 160];
+        const statusMeta = {
+            'visita': { label: 'Precisa de visita', color: [217, 119, 6] },
+            'recompra': { label: 'Na hora de recomprar', color: [109, 61, 240] },
+            'em-dia': { label: 'Em dia', color: [22, 163, 74] }
+        };
+        const lineLabel = GROUP_LABELS[currentChartGroup] || 'Java';
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('pt-BR');
+        const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const filterLabels = { all: 'Todos os clientes', recompra: 'Na hora de recomprar', visita: 'Para visitar', 'em-dia': 'Em dia' };
+        const searchVal = String((document.getElementById('baseSearch') || {}).value || '').trim();
+        const scopeLabel = 'Filtro: ' + (filterLabels[baseStatusFilter] || 'Todos os clientes') + (searchVal ? '  •  Busca: "' + searchVal + '"' : '');
+
+        const hGrad = (gx, gy, gw, gh, stops, steps) => {
+            steps = steps || 50;
+            const colorAt = t0 => {
+                let i = 0;
+                while (i < stops.length - 2 && t0 > stops[i + 1][0]) i++;
+                const a = stops[i], b = stops[i + 1];
+                const f = Math.max(0, Math.min(1, (t0 - a[0]) / ((b[0] - a[0]) || 1)));
+                return [0, 1, 2].map(k => Math.round(a[1][k] + (b[1][k] - a[1][k]) * f));
+            };
+            for (let k = 0; k < steps; k++) {
+                const t0 = k / steps, t1 = (k + 1) / steps;
+                const c = colorAt((t0 + t1) / 2);
+                doc.setFillColor(c[0], c[1], c[2]);
+                doc.rect(gx + gw * t0, gy, gw * (t1 - t0) + 0.25, gh, 'F');
+            }
+        };
+        const fit = (text, maxW, size, bold) => {
+            doc.setFont('helvetica', bold ? 'bold' : 'normal');
+            doc.setFontSize(size);
+            let s = String(text == null ? '' : text);
+            if (doc.getTextWidth(s) <= maxW) return s;
+            while (s.length > 1 && doc.getTextWidth(s + '…') > maxW) s = s.slice(0, -1);
+            return s + '…';
+        };
+        const money = v => formatPrice(Number(v) || 0);
+        const phoneFmt = v => {
+            const d = String(v || '').replace(/\D/g, '');
+            if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+            if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+            return String(v || '');
+        };
+        const fmtDate = ts => new Date(ts).toLocaleDateString('pt-BR');
+        const drawBar = (x, by, w, h, pct, color) => {
+            doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
+            doc.roundedRect(x, by, w, h, h / 2, h / 2, 'F');
+            const fw = Math.max(1.2, w * Math.max(0, Math.min(1, (Number(pct) || 0) / 100)));
+            doc.setFillColor(color[0], color[1], color[2]);
+            doc.roundedRect(x, by, fw, h, h / 2, h / 2, 'F');
+        };
+
+        let y = 0;
+        const newClientPage = () => {
+            doc.addPage();
+            hGrad(0, 0, pageW, 4.5, [[0, dp], [0.5, pu], [1, pk]], 40);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(dp[0], dp[1], dp[2]);
+            doc.text('RELATÓRIO DA BASE  •  LINHA ' + lineLabel.toUpperCase() + '  •  ' + dateStr, margin, 11);
+            doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.4);
+            doc.line(margin, 13.5, pageW - margin, 13.5);
+            y = 20;
+        };
+        const ensure = h => { if (y + h > 277) newClientPage(); };
+        const sectionTitle = label => {
+            ensure(11);
+            doc.setFillColor(dp[0], dp[1], dp[2]);
+            doc.roundedRect(margin, y + 1, 2.2, 4.2, 1.1, 1.1, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(dp[0], dp[1], dp[2]);
+            doc.text(label, margin + 4.5, y + 4.4);
+            doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.3);
+            doc.line(margin, y + 6.5, pageW - margin, y + 6.5);
+            y += 9;
+        };
+        const kpiBox = (x, by, w, h, label, value, sub, valueSize) => {
+            doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
+            doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.3);
+            doc.roundedRect(x, by, w, h, 2.2, 2.2, 'FD');
+            doc.setFillColor(dp[0], dp[1], dp[2]);
+            doc.roundedRect(x, by, 1.2, h, 0.6, 0.6, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(6.3); doc.setTextColor(muted[0], muted[1], muted[2]);
+            doc.text(fit(label.toUpperCase(), w - 7, 6.3, true), x + 4, by + 4.6);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(valueSize || 12); doc.setTextColor(ink[0], ink[1], ink[2]);
+            doc.text(fit(value, w - 7, valueSize || 12, true), x + 4, by + 11.8);
+            if (sub) {
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(6.3); doc.setTextColor(muted[0], muted[1], muted[2]);
+                doc.text(fit(sub, w - 7, 6.3, false), x + 4, by + 16.8);
+            }
+        };
+
+        // ---------- página de resumo ----------
+        hGrad(0, 0, pageW, 7, [[0, dp], [0.5, pu], [1, pk]], 60);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(dp[0], dp[1], dp[2]);
+        doc.text('RELATÓRIO DA BASE', margin, 24);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(ink[0], ink[1], ink[2]);
+        doc.text('Clientes com compra concluída  ·  Linha ' + lineLabel, margin, 31);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(muted[0], muted[1], muted[2]);
+        doc.text('Gerado em ' + dateStr + ' às ' + timeStr, pageW - margin, 24, { align: 'right' });
+        doc.text(scopeLabel, pageW - margin, 29, { align: 'right' });
+        doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.4);
+        doc.line(margin, 35, pageW - margin, 35);
+        y = 42;
+
+        sectionTitle('VISÃO GERAL');
+        const s = baseSummary(rows);
+        const gap = 4, kpiCols = 4;
+        const kpiW = (width - gap * (kpiCols - 1)) / kpiCols, kpiH = 20;
+        const kpis = [
+            ['Base ativa', String(s.clientes), 'clientes com compra concluída'],
+            ['Compras', jpInt(s.compras), 'pedidos concluídos'],
+            ['Faturamento', money(s.total), 'total com ICMS-ST'],
+            ['Ticket médio', money(s.ticket), 'por pedido concluído'],
+            ['Recompra média', s.avgGeral ? Math.round(s.avgGeral) + ' dias' : '—', 'intervalo entre compras'],
+            ['Na hora de recomprar', String(s.recompra.length), 'passaram do intervalo médio'],
+            ['Para visitar', String(s.visita.length), '2× o intervalo ou 45+ dias'],
+            ['Em dia', String(s.emDia.length), 'dentro do ritmo de compra']
+        ];
+        kpis.forEach((k, i) => {
+            const col = i % kpiCols, lin = Math.floor(i / kpiCols);
+            kpiBox(margin + col * (kpiW + gap), y + lin * (kpiH + gap), kpiW, kpiH, k[0], k[1], k[2], 12);
+        });
+        y += 2 * (kpiH + gap) + 3;
+
+        sectionTitle('PRIORIDADES DE AÇÃO');
+        const priority = rows.slice(0, 8);
+        const pcols = [
+            { key: 'nome', label: 'CLIENTE', w: width * 0.36, align: 'left', bold: true },
+            { key: 'status', label: 'STATUS', w: width * 0.18, align: 'left' },
+            { key: 'days', label: 'DIAS SEM COMPRA', w: width * 0.13, align: 'right' },
+            { key: 'cat', label: 'CATEGORIA (ÚLTIMOS PEDIDOS)', w: width * 0.23, align: 'left' },
+            { key: 'pct', label: '%', w: width * 0.10, align: 'right' }
+        ];
+        doc.setFillColor(dp[0], dp[1], dp[2]);
+        doc.roundedRect(margin, y, width, 7, 1.5, 1.5, 'F');
+        let px = margin;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(255, 255, 255);
+        pcols.forEach(c => {
+            const tx = c.align === 'right' ? px + c.w - 1.8 : px + 1.8;
+            doc.text(c.label, tx, y + 4.6, { align: c.align });
+            px += c.w;
+        });
+        y += 7;
+        const pRowH = 8;
+        priority.forEach((r, idx) => {
+            if (idx % 2 === 0) { doc.setFillColor(zebra[0], zebra[1], zebra[2]); doc.rect(margin, y, width, pRowH, 'F'); }
+            const top = r.recentCats && r.recentCats[0];
+            const vals = {
+                nome: fit(r.nome, pcols[0].w - 3.6, 7, true),
+                status: (statusMeta[r.status] || statusMeta['em-dia']).label,
+                days: String(r.daysSince),
+                cat: top ? fit(top.nome, pcols[3].w - 3.6, 7, false) : '—',
+                pct: top ? Math.round(top.pct) + '%' : '—'
+            };
+            let cx = margin;
+            pcols.forEach(c => {
+                const tx = c.align === 'right' ? cx + c.w - 1.8 : cx + 1.8;
+                doc.setFont('helvetica', c.bold ? 'bold' : 'normal'); doc.setFontSize(7);
+                doc.setTextColor(ink[0], ink[1], ink[2]);
+                if (c.key === 'status') { doc.setFont('helvetica', 'bold'); const sc = (statusMeta[r.status] || statusMeta['em-dia']).color; doc.setTextColor(sc[0], sc[1], sc[2]); }
+                doc.text(vals[c.key], tx, y + 5.2, { align: c.align });
+                cx += c.w;
+            });
+            y += pRowH;
+        });
+        if (rows.length > priority.length) {
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(muted[0], muted[1], muted[2]);
+            doc.text('+ ' + (rows.length - priority.length) + ' clientes detalhados individualmente nas próximas páginas.', margin, y + 4);
+            y += 8;
+        }
+
+        sectionTitle('COMO LER ESTE RELATÓRIO');
+        const notes = [
+            'Dias sem compra: tempo desde a última venda concluída. Recompra = passou do intervalo médio; visita = 2× o intervalo ou 45+ dias sem comprar.',
+            'Categorias: participação no valor dos últimos 5 pedidos concluídos. A barra e o % mostram onde o cliente concentra as compras.',
+            'Ação sugerida: considera o status atual e a categoria de maior participação para orientar o contato.'
+        ];
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.3); doc.setTextColor(muted[0], muted[1], muted[2]);
+        notes.forEach(n => {
+            doc.splitTextToSize(n, width).forEach(ln => { doc.text(ln, margin, y); y += 3.8; });
+            y += 1.5;
+        });
+
+        // ---------- uma página detalhada por cliente ----------
+        rows.forEach(row => {
+            newClientPage();
+            const meta = statusMeta[row.status] || statusMeta['em-dia'];
+            const top = row.recentCats && row.recentCats[0] ? row.recentCats[0] : null;
+            const lastOrder = row.recentOrders && row.recentOrders[0] ? row.recentOrders[0] : null;
+
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
+            const badgeW = doc.getTextWidth(meta.label) + 8;
+            const badgeX = pageW - margin - badgeW;
+            doc.setFillColor(meta.color[0], meta.color[1], meta.color[2]);
+            doc.roundedRect(badgeX, y, badgeW, 6.5, 3.2, 3.2, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.text(meta.label, badgeX + badgeW / 2, y + 4.3, { align: 'center' });
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(ink[0], ink[1], ink[2]);
+            doc.text(fit(row.nome, width - badgeW - 8, 16, true), margin, y + 5.5);
+            y += 9;
+
+            const contato = [];
+            if (row.cnpj) contato.push('CNPJ ' + formatCnpj(row.cnpj));
+            if (row.telefone) contato.push(phoneFmt(row.telefone));
+            if (row.email) contato.push(row.email);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(muted[0], muted[1], muted[2]);
+            doc.text(fit(contato.join('  •  ') || 'Sem contato cadastrado', width, 7.8, false), margin, y + 3.5);
+            y += 7;
+            doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.4);
+            doc.line(margin, y, pageW - margin, y);
+            y += 6;
+
+            const boxW = (width - gap * 3) / 4, boxH = 21;
+            const boxes1 = [
+                ['Dias sem compra', String(row.daysSince), 'Última compra em ' + fmtDate(row.last)],
+                ['Compras concluídas', String(row.compras), 'Total comprado ' + money(row.total)],
+                ['Ticket médio', money(row.ticket), 'Por pedido concluído'],
+                ['Média entre compras', row.avgDays ? Math.round(row.avgDays) + ' dias' : '—', 'Ritmo histórico']
+            ];
+            boxes1.forEach((b, i) => kpiBox(margin + i * (boxW + gap), y, boxW, boxH, b[0], b[1], b[2], 12));
+            y += boxH + gap;
+
+            const boxes2 = [
+                ['Próxima prevista', row.next ? fmtDate(row.next) : '—', row.next ? baseNextText(row) : 'sem intervalo consistente'],
+                ['Categoria destaque', top ? top.nome : '—', top ? Math.round(top.pct) + '% ' + (row.recentOrders.length === 1 ? 'do último pedido' : 'dos últimos ' + row.recentOrders.length + ' pedidos') : 'sem itens nos pedidos'],
+                ['Último pedido', lastOrder ? money(lastOrder.total) : money(row.total), lastOrder ? fmtDate(lastOrder.ts) + (lastOrder.codigo ? ' · Pedido ' + lastOrder.codigo : '') : '—'],
+                ['Primeira compra', fmtDate(row.dates[0]), 'Cliente há ' + Math.max(0, Math.floor((Date.now() - row.dates[0]) / BASE_DAY)) + ' dias']
+            ];
+            boxes2.forEach((b, i) => kpiBox(margin + i * (boxW + gap), y, boxW, boxH, b[0], b[1], b[2], b[0] === 'Categoria destaque' ? 10 : 12));
+            y += boxH + 3;
+
+            const nRec = row.recentOrders.length;
+            sectionTitle(nRec === 1 ? 'CATEGORIA NO ÚLTIMO PEDIDO' : 'CATEGORIAS NOS ÚLTIMOS ' + nRec + ' PEDIDOS');
+            if (!row.recentCats.length) {
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(muted[0], muted[1], muted[2]);
+                doc.text('Sem itens categorizados nos pedidos recentes.', margin, y);
+                y += 8;
+            } else {
+                row.recentCats.slice(0, 6).forEach((c, ci) => {
+                    const catRowH = 12;
+                    ensure(catRowH);
+                    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(ink[0], ink[1], ink[2]);
+                    doc.text(fit(c.nome, width * 0.66, 8.5, true), margin, y + 3.2);
+                    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(dp[0], dp[1], dp[2]);
+                    doc.text(Math.round(c.pct) + '%', pageW - margin, y + 3.2, { align: 'right' });
+                    drawBar(margin, y + 5.4, width, 2.2, c.pct, ci === 0 ? pk : pu);
+                    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(muted[0], muted[1], muted[2]);
+                    doc.text(money(c.total) + '  ·  ' + c.pedidos + ' de ' + nRec + ' pedido' + (nRec === 1 ? '' : 's'), margin, y + 10.6);
+                    y += catRowH;
+                });
+            }
+            y += 1;
+
+            sectionTitle('ÚLTIMOS PEDIDOS');
+            const ocols = [
+                { key: 'data', label: 'DATA', w: width * 0.18, align: 'left' },
+                { key: 'pedido', label: 'PEDIDO', w: width * 0.22, align: 'left' },
+                { key: 'itens', label: 'ITENS', w: width * 0.12, align: 'right' },
+                { key: 'total', label: 'TOTAL', w: width * 0.20, align: 'right' },
+                { key: 'cat', label: 'CATEGORIA PRINCIPAL', w: width * 0.28, align: 'left' }
+            ];
+            if (!row.recentOrders.length) {
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(muted[0], muted[1], muted[2]);
+                doc.text('Nenhum pedido concluído encontrado.', margin, y);
+                y += 8;
+            } else {
+                doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
+                doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.3);
+                doc.roundedRect(margin, y, width, 7, 1.5, 1.5, 'FD');
+                let ox = margin;
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(dp[0], dp[1], dp[2]);
+                ocols.forEach(c => {
+                    const tx = c.align === 'right' ? ox + c.w - 1.8 : ox + 1.8;
+                    doc.text(c.label, tx, y + 4.6, { align: c.align });
+                    ox += c.w;
+                });
+                y += 7;
+                row.recentOrders.slice(0, 5).forEach((o, oi) => {
+                    const oRowH = 9;
+                    ensure(oRowH);
+                    if (oi % 2 === 0) { doc.setFillColor(zebra[0], zebra[1], zebra[2]); doc.rect(margin, y, width, oRowH, 'F'); }
+                    const catEntries = Object.entries(o.cats || {}).sort((a, b) => b[1] - a[1]);
+                    const catTotal = catEntries.reduce((sum, [, v]) => sum + v, 0);
+                    const mainCat = catEntries.length ? catEntries[0][0] + ' · ' + (catTotal > 0 ? Math.round(catEntries[0][1] / catTotal * 100) : 0) + '%' : '—';
+                    const vals = {
+                        data: fmtDate(o.ts),
+                        pedido: o.codigo ? 'Nº ' + o.codigo : String(o.id || '—'),
+                        itens: String(o.itens || 0),
+                        total: money(o.total),
+                        cat: mainCat
+                    };
+                    let cx = margin;
+                    ocols.forEach(c => {
+                        const tx = c.align === 'right' ? cx + c.w - 1.8 : cx + 1.8;
+                        doc.setFont('helvetica', c.key === 'total' ? 'bold' : 'normal'); doc.setFontSize(7.3); doc.setTextColor(ink[0], ink[1], ink[2]);
+                        doc.text(fit(vals[c.key], c.w - 3.6, 7.3, c.key === 'total'), tx, y + 5.7, { align: c.align });
+                        cx += c.w;
+                    });
+                    y += oRowH;
+                });
+            }
+            y += 4;
+
+            const action = baseActionText(row);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+            const actionLines = doc.splitTextToSize(action, width - 10);
+            const actionH = Math.max(17, actionLines.length * 4.2 + 10);
+            ensure(actionH);
+            doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
+            doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.3);
+            doc.roundedRect(margin, y, width, actionH, 2.5, 2.5, 'FD');
+            doc.setFillColor(meta.color[0], meta.color[1], meta.color[2]);
+            doc.roundedRect(margin, y, 1.5, actionH, 0.75, 0.75, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(meta.color[0], meta.color[1], meta.color[2]);
+            doc.text('AÇÃO SUGERIDA', margin + 5, y + 6);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(ink[0], ink[1], ink[2]);
+            actionLines.forEach((ln, i) => doc.text(ln, margin + 5, y + 12 + i * 4.2));
+            y += actionH + 4;
+
+            const phoneDigits = String(row.telefone || '').replace(/\D/g, '');
+            if (phoneDigits) {
+                ensure(6);
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(dp[0], dp[1], dp[2]);
+                doc.textWithLink('Abrir conversa no WhatsApp', margin, y, { url: 'https://wa.me/55' + phoneDigits });
+                y += 5;
+            }
+        });
+
+        // ---------- rodapé em todas as páginas ----------
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+            doc.setPage(i);
+            doc.setDrawColor(cardLine[0], cardLine[1], cardLine[2]); doc.setLineWidth(0.4);
+            doc.line(margin, 286, pageW - margin, 286);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(dp[0], dp[1], dp[2]);
+            doc.text('Java Distribuidora', margin, 291);
+            doc.setFont('helvetica', 'normal'); doc.setTextColor(codeGray[0], codeGray[1], codeGray[2]);
+            doc.text('  •  Relatório da Base — Linha ' + lineLabel, margin + 29, 291);
+            doc.text('Página ' + i + '/' + totalPages, pageW - margin, 291, { align: 'right' });
+        }
+
+        const fileName = 'Relatorio_Base_' + lineLabel + '_' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + '.pdf';
+        doc.setProperties({ title: 'Relatório da Base — Linha ' + lineLabel });
+        const blobUrl = URL.createObjectURL(doc.output('blob'));
+        let win = null;
+        try { win = window.open(blobUrl, '_blank'); } catch (e) { win = null; }
+        if (win) {
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            toast('Relatório gerado com ' + rows.length + ' cliente' + (rows.length === 1 ? '' : 's') + '.');
+        } else {
+            URL.revokeObjectURL(blobUrl);
+            doc.save(fileName);
+            toast('Relatório baixado com ' + rows.length + ' cliente' + (rows.length === 1 ? '' : 's') + '.');
+        }
+    } catch (e) {
+        console.error('Base report PDF error:', e);
+        toast('Erro ao gerar relatório: ' + (e && e.message ? e.message : e), true);
+    }
 }
 
 function baseMiniHtml(row) {

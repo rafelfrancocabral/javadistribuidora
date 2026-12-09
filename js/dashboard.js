@@ -889,6 +889,9 @@ function baseCatsHtml(row) {
     }).join('');
 }
 
+// Tom aprovado pelo dono: pessoal e próximo, como pessoa falando com pessoa.
+// Evitar linguagem corporativa. Sempre citar o último pedido/produtos e a
+// entrega em breve na cidade do cliente. Ver AGENTS.md (Tom de comunicação).
 function baseTemplateMessage(row, city) {
     const lastOrder = (row.recentOrders && row.recentOrders.length) ? row.recentOrders[0] : null;
     let prods = (lastOrder && Array.isArray(lastOrder.produtos) && lastOrder.produtos.length)

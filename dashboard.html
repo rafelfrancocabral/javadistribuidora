@@ -671,9 +671,8 @@
                 <div class="quote-items-total"><span>Total</span><span id="mqTotalDisplay">R$ 0,00</span></div>
                 <div class="form-field">
                     <label>Forma de Pagamento / Prazo *</label>
-                    <input type="text" id="mqPayment" class="dash-input" list="mqPaymentOptions" required placeholder="Selecione ou digite o prazo" autocomplete="off">
-                    <datalist id="mqPaymentOptions"></datalist>
-                    <small class="mq-line-hint">Escolha uma opção ou digite os dias separados por espaço. Ex.: <strong>7 14 21</strong></small>
+                    <input type="text" id="mqPayment" class="dash-input" required placeholder="Ex.: 10 20 30 40" autocomplete="off">
+                    <small class="mq-line-hint">Digite os prazos em dias, separados por espaço. Ex.: <strong>10 20 30 40</strong>. Para à vista, digite <strong>à vista</strong>.</small>
                 </div>
                 <div class="form-field"><label>Observações</label><textarea id="mqObs" rows="2" placeholder="Observações adicionais"></textarea></div>
                 <div class="modal-footer">
@@ -920,7 +919,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/supabase-config.js?v=2"></script>
     <script src="js/r2-config.js?v=3"></script>
-    <script src="js/dashboard.js?v=178"></script>
+    <script src="js/dashboard.js?v=179"></script>
     <script src="js/monthly-report.js?v=4"></script>
 </body>
 </html><!-- redeploy:20261016104944 prize/rules/league -->

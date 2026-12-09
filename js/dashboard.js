@@ -2816,30 +2816,12 @@ function addQuoteItem() {
 // Regras de prazo (mesmas do site): o valor do orçamento libera mais datas.
 // <= R$500 -> 1 data; > R$500 -> +2 datas; > R$750 -> +3 datas; > R$1000 -> todas.
 // A linha Dymar tem prazos próprios, sempre disponíveis.
-const MQ_PRAZO_VISTA = 'À vista';
-const MQ_PRAZOS_1DATA = ['7', '14', '21', '28', '35', '42'];
-const MQ_PRAZOS_2DATAS = ['7/14', '28/35', '28/56'];
-const MQ_PRAZOS_3DATAS = ['7/14/21', '21/28/35', '28/35/42', '28/42/56'];
-const MQ_PRAZOS_4DATAS = ['28/35/42/77'];
-const MQ_PRAZOS_DYMAR = ['10 dias', '15 dias', '30 dias', '45 dias', '10/20 dias', '30/60 dias', '28/42/56 dias', '30/45/60 dias', '30/60/90 dias', '30/40/50/60 dias'];
-const mqPrazoLabel = p => p.indexOf('/') === -1 ? p + ' dias' : p;
-function mqPrazoOptions(total) {
-    if (String(mqLine || '').toLowerCase() === 'dymar') return [MQ_PRAZO_VISTA].concat(MQ_PRAZOS_DYMAR);
-    let prazos = MQ_PRAZOS_1DATA.slice();
-    if (total > 500) prazos = prazos.concat(MQ_PRAZOS_2DATAS);
-    if (total > 750) prazos = prazos.concat(MQ_PRAZOS_3DATAS);
-    if (total > 1000) prazos = prazos.concat(MQ_PRAZOS_4DATAS);
-    return [MQ_PRAZO_VISTA].concat(prazos.map(mqPrazoLabel));
-}
 function renderMqPaymentOptions(total, desired) {
+    // Pedidos manuais (dashboard): prazo é digitado livremente pelo operador.
+    // Nenhuma sugestão é imposta; só define/limpa o valor quando pedido.
     const input = document.getElementById('mqPayment');
-    const list = document.getElementById('mqPaymentOptions');
     if (!input) return;
-    const current = (desired !== undefined ? desired : input.value) || '';
-    const opts = mqPrazoOptions(total);
-    if (list) list.innerHTML = opts.map(o => `<option value="${escapeHtml(o)}"></option>`).join('');
-    // Preserva o valor atual (selecionado ou digitado manualmente).
-    input.value = current;
+    if (desired !== undefined) input.value = desired || '';
 }
 
 function updateQuoteTotal() { let total = 0; document.querySelectorAll('#mqItems .quote-item').forEach(row => { const qty = parseInt(row.querySelector('.qi-qty').value) || 1; const sub = row.querySelector('.qi-sub').textContent; const v = parseFloat(String(sub).replace('R$', '').replace(/\./g, '').replace(',', '.')) || 0; total += v; }); const disp = document.getElementById('mqTotalDisplay'); if (disp) disp.textContent = formatPrice(total); renderMqPaymentOptions(total); }
@@ -2858,7 +2840,7 @@ async function novoCodigoOrcamento() {
     return 'C-' + String(Math.floor(Math.random() * 10000)).padStart(4, '0');
 }
 
-async function saveManualQuote(e) { e.preventDefault(); const editId = document.getElementById('mqEditId').value; const isEdit = !!editId; const nome = document.getElementById('mqName').value.trim(); const tel = document.getElementById('mqPhone').value.trim().replace(/\D/g, ''); const pagamento = String(document.getElementById('mqPayment').value || '').trim().replace(/\s+/g, ' '); const obs = document.getElementById('mqObs').value.trim(); const itens = collectQuoteItems(); const total = itens.reduce((s, i) => s + i.subtotal, 0); if (!nome) { toast('Preencha o nome do cliente', true); return; } if (!itens.length) { toast('Adicione ao menos um produto', true); return; } if (!pagamento) { toast('Informe o prazo de pagamento', true); return; } const mixed = itens.filter(i => i.codigo).map(i => products.find(p => p && p.codigo && String(p.codigo) === String(i.codigo))).filter(p => p && p.linha !== mqLine); if (mixed.length) { toast('Produtos não pertencem à linha selecionada (' + (mqLine === 'dymar' ? 'Dymar' : 'Java') + ')', true); return; } const embBad = itens.filter(i => i.codigo).map(i => ({ it: i, p: products.find(p => p && p.codigo && String(p.codigo) === String(i.codigo)) })).filter(x => x.p && x.p.embalagem > 1 && (x.it.quantidade % x.p.embalagem) !== 0); if (embBad.length) { toast('Produto ' + embBad[0].p.codigo + ' é vendido em caixas de ' + embBad[0].p.embalagem, true); return; } let email = ''; const foundClient = clients.find(c => c && c.razao_social && c.razao_social.toLowerCase() === nome.toLowerCase()); if (foundClient) email = foundClient.email || ''; if (obs) itens.push({ nome: 'Observações: ' + obs, quantidade: 1, subtotal: 0 }); const payload = { nome_cliente: nome, telefone: tel, email, itens, total, pagamento, linha: mqLine, origem: 'manual', updated_at: new Date().toISOString() }; if (!isEdit) { payload.codigo_cliente = await novoCodigoOrcamento(); payload.codigo_retirada = String(Math.floor(1000 + Math.random() * 9000)); payload.status = 'recebido'; payload.status_entrega = 'pendente'; } let error; try { await adminCall('admin_salvar_orcamento', { _payload: payload, _id: isEdit ? editId : null }); } catch (e) { error = e; } if (error) { toast('Erro: ' + error.message, true); return; } closeQuoteModal(); await loadQuotes(); renderQuotes(); trackAction((isEdit ? 'Orçamento atualizado' : 'Orçamento criado') + ' - ' + nome + ' (' + (mqLine === 'dymar' ? 'Dymar' : 'Java') + ') - R$ ' + total.toFixed(2).replace('.', ',')); toast(isEdit ? 'Orçamento atualizado' : 'Orçamento criado'); }
+async function saveManualQuote(e) { e.preventDefault(); const editId = document.getElementById('mqEditId').value; const isEdit = !!editId; const nome = document.getElementById('mqName').value.trim(); const tel = document.getElementById('mqPhone').value.trim().replace(/\D/g, ''); const pagamento = String(document.getElementById('mqPayment').value || '').replace(/[,;]+/g, ' ').trim().replace(/\s+/g, ' '); const obs = document.getElementById('mqObs').value.trim(); const itens = collectQuoteItems(); const total = itens.reduce((s, i) => s + i.subtotal, 0); if (!nome) { toast('Preencha o nome do cliente', true); return; } if (!itens.length) { toast('Adicione ao menos um produto', true); return; } if (!pagamento) { toast('Informe o prazo de pagamento', true); return; } const mixed = itens.filter(i => i.codigo).map(i => products.find(p => p && p.codigo && String(p.codigo) === String(i.codigo))).filter(p => p && p.linha !== mqLine); if (mixed.length) { toast('Produtos não pertencem à linha selecionada (' + (mqLine === 'dymar' ? 'Dymar' : 'Java') + ')', true); return; } const embBad = itens.filter(i => i.codigo).map(i => ({ it: i, p: products.find(p => p && p.codigo && String(p.codigo) === String(i.codigo)) })).filter(x => x.p && x.p.embalagem > 1 && (x.it.quantidade % x.p.embalagem) !== 0); if (embBad.length) { toast('Produto ' + embBad[0].p.codigo + ' é vendido em caixas de ' + embBad[0].p.embalagem, true); return; } let email = ''; const foundClient = clients.find(c => c && c.razao_social && c.razao_social.toLowerCase() === nome.toLowerCase()); if (foundClient) email = foundClient.email || ''; if (obs) itens.push({ nome: 'Observações: ' + obs, quantidade: 1, subtotal: 0 }); const payload = { nome_cliente: nome, telefone: tel, email, itens, total, pagamento, linha: mqLine, origem: 'manual', updated_at: new Date().toISOString() }; if (!isEdit) { payload.codigo_cliente = await novoCodigoOrcamento(); payload.codigo_retirada = String(Math.floor(1000 + Math.random() * 9000)); payload.status = 'recebido'; payload.status_entrega = 'pendente'; } let error; try { await adminCall('admin_salvar_orcamento', { _payload: payload, _id: isEdit ? editId : null }); } catch (e) { error = e; } if (error) { toast('Erro: ' + error.message, true); return; } closeQuoteModal(); await loadQuotes(); renderQuotes(); trackAction((isEdit ? 'Orçamento atualizado' : 'Orçamento criado') + ' - ' + nome + ' (' + (mqLine === 'dymar' ? 'Dymar' : 'Java') + ') - R$ ' + total.toFixed(2).replace('.', ',')); toast(isEdit ? 'Orçamento atualizado' : 'Orçamento criado'); }
 
 // ---------- Agenda de Visitas (calendário + rotas) ----------
 let visits = [];

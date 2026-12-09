@@ -921,6 +921,8 @@ function baseTemplateMessage(row, city) {
     linhas.push('E já aproveito para avisar: teremos entrega em breve em ' + cidade + '. Se quiser, já programo seu pedido para essa rota.');
     linhas.push('');
     linhas.push('Fico à disposição por aqui. Um abraço!');
+    linhas.push('');
+    linhas.push('Se quiser, dá para comprar direto pelo site: www.javadistribuidora.com.br');
     return linhas.join('\n');
 }
 

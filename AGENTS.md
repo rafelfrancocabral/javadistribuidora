@@ -35,9 +35,12 @@ Exemplo aprovado (template da Base):
 > quiser, já programo seu pedido para essa rota.
 >
 > Fico à disposição por aqui. Um abraço!
+>
+> Se quiser, dá para comprar direto pelo site: www.javadistribuidora.com.br
 
 Onde aplica: templates de WhatsApp da Base, mensagens de reaproximação, recompra,
 pós-venda e qualquer texto gerado para contato direto com o cliente final.
+Sempre fechar convidando a comprar direto pelo site www.javadistribuidora.com.br.
 
 ## Fluxo de publicação
 

@@ -712,6 +712,32 @@
         </div>
     </div>
 
+    <!-- ===== Modal Template WhatsApp (Base) ===== -->
+    <div class="modal-overlay" id="baseTemplateModal">
+        <div class="modal modal-lg">
+            <div class="modal-header"><h3>Template de mensagem</h3><button class="modal-close" id="baseTemplateClose" type="button"><i class="fas fa-xmark"></i></button></div>
+            <div class="modal-body">
+                <div style="margin-bottom:14px">
+                    <div id="baseTplSubtitle" style="font-weight:600;font-size:0.92rem;margin-bottom:4px"></div>
+                    <p style="color:var(--text-secondary);font-size:0.8rem;margin:0">Mensagem de reaproximação pronta para copiar e colar no WhatsApp. Ajuste o texto se quiser.</p>
+                </div>
+                <div class="form-field">
+                    <label for="baseTplCity">Cidade da entrega (aparece na mensagem)</label>
+                    <input type="text" id="baseTplCity" placeholder="Ex.: São José dos Campos" autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label for="baseTplMessage">Mensagem</label>
+                    <textarea id="baseTplMessage" rows="12" spellcheck="true" style="min-height:230px;line-height:1.55;resize:vertical"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" id="baseTemplateClose2">Fechar</button>
+                    <button type="button" class="btn btn-ghost" id="baseTplWhats"><i class="fab fa-whatsapp"></i> Abrir WhatsApp</button>
+                    <button type="button" class="btn btn-primary" id="baseTplCopy"><i class="fas fa-copy"></i> Copiar mensagem</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== Modal Meta (Playbook) ===== -->
     <div class="modal-overlay" id="metaModal">
         <div class="modal">
@@ -894,7 +920,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/supabase-config.js?v=2"></script>
     <script src="js/r2-config.js?v=3"></script>
-    <script src="js/dashboard.js?v=176"></script>
+    <script src="js/dashboard.js?v=177"></script>
     <script src="js/monthly-report.js?v=4"></script>
 </body>
 </html><!-- redeploy:20261016104944 prize/rules/league -->

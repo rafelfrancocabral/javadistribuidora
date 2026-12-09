@@ -776,6 +776,7 @@ function buildClientBase(group = currentChartGroup) {
         }
 
         const orderCats = {};
+        const orderProducts = [];
         (Array.isArray(q.itens) ? q.itens : []).forEach(it => {
             const prod = productByCode(it.codigo) || products.find(p => p.nome && p.nome === it.nome);
             const cat = String(it.categoria || (prod && prod.categoria) || 'Sem categoria');
@@ -787,6 +788,8 @@ function buildClientBase(group = currentChartGroup) {
             row.cats[cat].qtd += Number(it.quantidade) || 0;
             row.qtd += Number(it.quantidade) || 0;
             orderCats[cat] = (orderCats[cat] || 0) + valor;
+            const nomeProd = String((prod && prod.nome) || it.nome || '').trim();
+            if (nomeProd && !orderProducts.some(x => x.toLowerCase() === nomeProd.toLowerCase())) orderProducts.push(nomeProd);
         });
         row.orders.push({
             id: q.id,
@@ -794,6 +797,7 @@ function buildClientBase(group = currentChartGroup) {
             ts: data.getTime(),
             total: quoteTotalWithSt(q),
             cats: orderCats,
+            produtos: orderProducts,
             itens: (Array.isArray(q.itens) ? q.itens.length : 0)
         });
     });
@@ -885,7 +889,114 @@ function baseCatsHtml(row) {
     }).join('');
 }
 
-function baseCardHtml(row) {
+function baseTemplateMessage(row, city) {
+    const lastOrder = (row.recentOrders && row.recentOrders.length) ? row.recentOrders[0] : null;
+    let prods = (lastOrder && Array.isArray(lastOrder.produtos) && lastOrder.produtos.length)
+        ? lastOrder.produtos.slice(0, 5)
+        : [];
+    if (!prods.length && row.topCats && row.topCats.length) prods = row.topCats.slice(0, 2).map(c => c.nome);
+    let prodTxt = '';
+    if (prods.length === 1) prodTxt = prods[0];
+    else if (prods.length > 1) prodTxt = prods.slice(0, -1).join(', ') + ' e ' + prods[prods.length - 1];
+
+    const dataTxt = lastOrder ? new Date(lastOrder.ts).toLocaleDateString('pt-BR') : '';
+    const pedTxt = lastOrder && lastOrder.codigo ? ' (pedido nº ' + lastOrder.codigo + ')' : '';
+    const cidade = String(city || '').trim() || 'sua cidade';
+
+    const linhas = [];
+    linhas.push('Olá! Tudo bem? Aqui é da equipe Java Distribuidora. 😊');
+    linhas.push('');
+    if (lastOrder) {
+        linhas.push('Estamos passando para saber como você está e como anda o estoque por aí. No seu último pedido com a gente' +
+            (dataTxt ? ', em ' + dataTxt : '') + pedTxt + (prodTxt ? ', você levou ' + prodTxt : '') + '.');
+    } else {
+        linhas.push('Estamos passando para saber como você está e como anda o estoque por aí.');
+    }
+    linhas.push('');
+    linhas.push('Como estão esses itens? Se precisar repor, já deixo tudo separado com as condições atualizadas para você.');
+    linhas.push('');
+    linhas.push('E já aproveito para avisar: teremos entrega em breve em ' + cidade + '. Se quiser, já programo seu pedido para essa rota.');
+    linhas.push('');
+    linhas.push('Fico à disposição por aqui. Um abraço!');
+    return linhas.join('\n');
+}
+
+function openBaseTemplate(idx) {
+    const row = (window.__baseList || [])[Number(idx)];
+    if (!row) return;
+    window.__tplRow = row;
+    const modal = document.getElementById('baseTemplateModal');
+    if (!modal) return;
+    let savedCity = '';
+    try { savedCity = localStorage.getItem('jv2_tpl_city') || ''; } catch (e) {}
+    const sub = document.getElementById('baseTplSubtitle');
+    if (sub) {
+        const last = row.recentOrders && row.recentOrders[0];
+        sub.textContent = row.nome + (last ? ' · último pedido em ' + new Date(last.ts).toLocaleDateString('pt-BR') : '');
+    }
+    const cityInput = document.getElementById('baseTplCity');
+    if (cityInput) cityInput.value = savedCity;
+    regenerateBaseTemplate();
+    const phoneBtn = document.getElementById('baseTplWhats');
+    if (phoneBtn) phoneBtn.style.display = basePhone(row) ? '' : 'none';
+    modal.classList.add('open');
+    setTimeout(() => { const t = document.getElementById('baseTplMessage'); if (t) { t.focus(); t.setSelectionRange(0, 0); } }, 60);
+}
+
+function closeBaseTemplate() {
+    const modal = document.getElementById('baseTemplateModal');
+    if (modal) modal.classList.remove('open');
+    window.__tplRow = null;
+}
+
+function regenerateBaseTemplate() {
+    const row = window.__tplRow;
+    if (!row) return;
+    const cityInput = document.getElementById('baseTplCity');
+    const city = cityInput ? cityInput.value : '';
+    try { localStorage.setItem('jv2_tpl_city', String(city || '').trim()); } catch (e) {}
+    const area = document.getElementById('baseTplMessage');
+    if (area) area.value = baseTemplateMessage(row, city);
+}
+
+function baseTemplateText() {
+    const area = document.getElementById('baseTplMessage');
+    return area ? String(area.value || '') : '';
+}
+
+function copyBaseTemplateMessage() {
+    const text = baseTemplateText();
+    if (!text.trim()) return;
+    const done = () => toast('Mensagem copiada. Agora é só colar no WhatsApp.');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyTemplate(text, done));
+    } else {
+        fallbackCopyTemplate(text, done);
+    }
+}
+
+function fallbackCopyTemplate(text, done) {
+    const area = document.getElementById('baseTplMessage');
+    try {
+        if (area) { area.focus(); area.select(); }
+        const ok = document.execCommand && document.execCommand('copy');
+        if (ok) done();
+        else toast('Não foi possível copiar automaticamente. Selecione o texto e copie.', true);
+    } catch (e) {
+        toast('Não foi possível copiar automaticamente. Selecione o texto e copie.', true);
+    }
+}
+
+function openBaseTemplateWhatsApp() {
+    const row = window.__tplRow;
+    if (!row) return;
+    const text = baseTemplateText();
+    const url = baseWhatsApp(row, text);
+    if (!url) { toast('Cliente sem telefone cadastrado.', true); return; }
+    window.open(url, '_blank', 'noopener');
+}
+
+function baseCardHtml(row, idx) {
     const st = baseStatusInfo(row);
     const meta = [];
     if (row.email) meta.push(`<span><i class="fas fa-envelope"></i>${escapeHtml(row.email)}</span>`);
@@ -908,7 +1019,7 @@ function baseCardHtml(row) {
             <div class="base-stat"><span>Próxima prevista</span><b>${baseNextText(row)}</b></div>
         </div>
         <div class="base-cats"><span class="base-cats-label">Mais compradas</span>${baseCatsHtml(row)}</div>
-        <div class="base-actions">${row.lastQuoteId ? `<button type="button" class="btn btn-ghost btn-sm" onclick="downloadQuotePDF('${String(row.lastQuoteId)}')" title="Abrir o PDF do último pedido"><i class="fas fa-file-pdf"></i> Ver último pedido</button>` : ''}${wa ? `<a class="btn btn-primary btn-sm" href="${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : '<span class="base-no-contact"><i class="fas fa-phone-slash"></i> Sem telefone</span>'}</div>
+        <div class="base-actions">${row.lastQuoteId ? `<button type="button" class="btn btn-ghost btn-sm" onclick="downloadQuotePDF('${String(row.lastQuoteId)}')" title="Abrir o PDF do último pedido"><i class="fas fa-file-pdf"></i> Ver último pedido</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="openBaseTemplate(${idx})" title="Mensagem de reaproximação pronta para copiar no WhatsApp"><i class="fas fa-comment-dots"></i> Template</button>${wa ? `<a class="btn btn-primary btn-sm" href="${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : '<span class="base-no-contact"><i class="fas fa-phone-slash"></i> Sem telefone</span>'}</div>
     </article>`;
 }
 
@@ -948,7 +1059,8 @@ function renderBaseList(rows) {
         el.innerHTML = '<div class="base-empty"><i class="fas fa-users"></i><p>Nenhum cliente encontrado com esse filtro.</p></div>';
         return;
     }
-    el.innerHTML = list.map(baseCardHtml).join('');
+    window.__baseList = list;
+    el.innerHTML = list.map((r, i) => baseCardHtml(r, i)).join('');
 }
 
 function downloadBaseReportPDF() {
@@ -3718,6 +3830,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     const baseDashOpen = document.getElementById('baseDashOpen');
     if (baseDashOpen) baseDashOpen.addEventListener('click', () => switchView('base'));
+    const baseTplCity = document.getElementById('baseTplCity');
+    if (baseTplCity) baseTplCity.addEventListener('input', regenerateBaseTemplate);
+    const baseTplCopy = document.getElementById('baseTplCopy');
+    if (baseTplCopy) baseTplCopy.addEventListener('click', copyBaseTemplateMessage);
+    const baseTplWhats = document.getElementById('baseTplWhats');
+    if (baseTplWhats) baseTplWhats.addEventListener('click', openBaseTemplateWhatsApp);
+    const baseTplClose = document.getElementById('baseTemplateClose');
+    if (baseTplClose) baseTplClose.addEventListener('click', closeBaseTemplate);
+    const baseTplClose2 = document.getElementById('baseTemplateClose2');
+    if (baseTplClose2) baseTplClose2.addEventListener('click', closeBaseTemplate);
+    const baseTplOverlay = document.getElementById('baseTemplateModal');
+    if (baseTplOverlay) baseTplOverlay.addEventListener('click', (e) => { if (e.target === baseTplOverlay) closeBaseTemplate(); });
     document.getElementById('dashMenuToggle').addEventListener('click', () => { document.getElementById('dashSidebar').classList.toggle('open'); });
     document.getElementById('logoutBtn').addEventListener('click', (e) => { e.preventDefault(); if (confirm('Deseja realmente sair?')) { localStorage.removeItem(AUTH_KEY); window.location.href = 'login.html'; } });
     document.querySelectorAll('.chart-tab[data-period]').forEach(tab => { tab.addEventListener('click', () => {

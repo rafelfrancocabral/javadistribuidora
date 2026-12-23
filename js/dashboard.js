@@ -2709,8 +2709,7 @@ function closeQuoteModal() { document.getElementById('quoteModal').classList.rem
 function setMqLine(line) {
     mqLine = line;
     document.querySelectorAll('#mqLineTabs .mq-line-tab').forEach(b => b.classList.toggle('active', b.dataset.mqline === line));
-    const pay = document.getElementById('mqPayment');
-    if (pay) pay.value = '';
+    // O prazo é digitado livremente e vale para as duas linhas: não apagar ao alternar Java/Dymar.
     const container = document.getElementById('mqItems');
     const empty = document.getElementById('mqItemsEmpty');
     if (container) container.innerHTML = '';

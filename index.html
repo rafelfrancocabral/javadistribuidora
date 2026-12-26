@@ -7,9 +7,9 @@
 <meta name="description" content="Distribuidora de bebidas e produtos essenciais. Monte seu orçamento online e receba a confirmação na hora no site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=42">
+    <link rel="stylesheet" href="css/style.css?v=43">
 </head>
 <body>
 
@@ -43,37 +43,50 @@
 
 <!-- ===== HERO ===== -->
 <section class="hero" id="home">
-    <div class="hero-shape hero-shape-a" aria-hidden="true"></div>
-    <div class="hero-shape hero-shape-b" aria-hidden="true"></div>
-    <div class="container hero-inner">
-        <div class="hero-top">
-            <span class="hero-eyebrow"><i class="fas fa-boxes-stacked"></i> Atacado para lojistas</span>
-            <a class="hero-help" href="https://wa.me/5512997780047" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Precisa de ajuda? Fale com a gente</a>
+    <div class="hero-top w">
+        <div class="hero-eyebrow">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v8H8zM3 13h8v8H3zM13 13h8v8h-8z"></path></svg>
+            ATACADO PARA LOJISTAS
         </div>
+        <a class="hero-help" href="https://wa.me/5512997780047" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.6A9 9 0 1 1 8 19.6z"></path></svg>
+            Precisa de ajuda? Fale com a gente
+        </a>
+    </div>
 
-        <h1 class="hero-title">Sua loja bem abastecida, <span class="hero-mark">do seu jeito.</span></h1>
-        <p class="hero-lead">Encontre ferramentas, utilidades e produtos essenciais para revenda. Monte seu orçamento online e receba a confirmação na hora.</p>
+    <div class="hero-center">
+        <h1>Sua loja bem abastecida, <span>do seu jeito.</span></h1>
+        <p>Encontre ferramentas, utilidades e produtos essenciais para revenda. Monte seu orçamento online e receba a confirmação na hora.</p>
 
-        <div class="hero-bar">
-            <form class="hero-search" id="heroSearchForm" role="search">
-                <i class="fas fa-search" aria-hidden="true"></i>
-                <input type="search" id="heroSearchInput" placeholder="Busque por produto, marca ou código..." autocomplete="off" aria-label="Buscar produtos no catálogo">
-                <button type="submit" class="hero-search-btn">Buscar <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-            </form>
-            <div class="hero-quick" role="group" aria-label="Atalhos do catálogo">
-                <button type="button" class="hero-quick-btn" data-hero-filter="__novidades" aria-pressed="false">
-                    <i class="fas fa-star" aria-hidden="true"></i><span>Novidades</span>
-                </button>
-                <button type="button" class="hero-quick-btn" data-hero-filter="__promocoes" aria-pressed="false">
-                    <i class="fas fa-tag" aria-hidden="true"></i><span>Promoções</span>
-                </button>
-            </div>
+        <form class="hero-search" id="heroSearchForm" role="search">
+            <svg class="hero-search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#948CA8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+            <input type="search" id="heroSearchInput" aria-label="Busque por produto, marca ou código" placeholder="Busque por produto, marca ou código..." autocomplete="off">
+            <button type="submit"><span>Buscar</span> →</button>
+        </form>
+
+        <div class="hero-quick" role="group" aria-label="Atalhos do catálogo">
+            <button type="button" class="hero-quick-btn" data-hero-filter="__novidades" aria-pressed="false">
+                <span class="hero-quick-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z"></path></svg>
+                </span>
+                <span class="hero-quick-label">Novidades</span>
+                <svg class="hero-quick-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#948CA8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </button>
+            <button type="button" class="hero-quick-btn" data-hero-filter="__promocoes" aria-pressed="false">
+                <span class="hero-quick-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"></path><circle cx="7.5" cy="7.5" r="1"></circle></svg>
+                </span>
+                <span class="hero-quick-label">Promoções</span>
+                <svg class="hero-quick-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#948CA8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </button>
         </div>
+    </div>
 
-        <div class="hero-facts">
-            <span><i class="fas fa-store"></i> Pedido mínimo R$ 300,00</span>
-            <span><i class="fas fa-truck-fast"></i> Entregas de seg a sex</span>
-            <span><i class="fas fa-circle-check"></i> Confirmação na hora</span>
+    <div class="hero-facts-bar">
+        <div class="hero-facts w">
+            <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"></path></svg>Pedido mínimo R$ 300,00</div>
+            <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>Entregas de seg a sex</div>
+            <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg>Confirmação na hora</div>
         </div>
     </div>
 </section>

@@ -232,7 +232,10 @@ async function loadCategories() {
 function getFilteredProducts() {
     let list = _allProducts.slice();
     const categorySelected = _currentCategory && _currentCategory !== 'all';
-    if (_currentCategory === '__novidades') {
+    if (_currentCategory === '__destaques') {
+        const destaques = list.filter(p => p.isDestaque);
+        list = destaques.length ? destaques : list.slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 12);
+    } else if (_currentCategory === '__novidades') {
         // Produtos mais recentes do catálogo (id crescente = chegada mais nova).
         list.sort((a, b) => Number(b.id) - Number(a.id));
         list = list.slice(0, 24);
@@ -332,6 +335,7 @@ function renderCategoryPills() {
     if (el) {
         const items = [
             { name: 'all', label: 'Todos' },
+            { name: '__destaques', label: 'Mais Vendidos' },
             { name: '__novidades', label: 'Novidades' },
             { name: '__promocoes', label: 'Promoções' },
             ..._categories.map(c => ({ name: c.nome, label: c.nome }))

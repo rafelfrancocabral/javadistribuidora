@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Java Distribuidora — Faturamento e Distribuição</title>
+<link rel="icon" type="image/png" href="img/logo.png">
 <meta name="description" content="Distribuidora de bebidas e produtos essenciais. Monte seu orçamento online e receba a confirmação na hora no site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=46">
+    <link rel="stylesheet" href="css/style.css?v=48">
 </head>
 <body>
 
@@ -80,15 +81,16 @@
 
         <aside class="hero-aside" aria-label="Atalhos para o catálogo">
             <div class="hero-aside-actions">
-                <button type="button" class="pcard qx-action qx-action-best" data-hero-filter="__destaques" aria-pressed="false">
+                <div class="pcard qx-action qx-action-info" aria-label="Pedido mínimo e dias de entrega">
                     <div class="pcard__tex" aria-hidden="true"></div>
                     <svg class="pcard__art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-                        <path d="M32 6c0 10-10 14-10 24a10 10 0 0 0 20 0c0-7-4-10-6-14-1 4-3 6-5 6-3 0-4-4-2-8-5 4-9 10-9 18a14 14 0 0 0 28 0c0-10-6-16-10-20-2-2-4-4-6-6z" fill="currentColor" fill-opacity=".16"/>
-                        <path d="M32 30c-2 3-5 5-5 9a5 5 0 0 0 10 0c0-3-2-5-3-7l-2 2z"/>
+                        <path d="M6 18h32v26H6zM38 26h10l10 10v8H38z" fill="currentColor" fill-opacity=".15"/>
+                        <circle cx="18" cy="47" r="5" fill="currentColor" fill-opacity=".2"/>
+                        <circle cx="48" cy="47" r="5" fill="currentColor" fill-opacity=".2"/>
                     </svg>
-                    <h3 class="pcard__name">Mais Vendidos</h3>
-                    <span class="pcard__go">Os favoritos dos lojistas <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span>
-                </button>
+                    <h3 class="pcard__name">Pedido mínimo R$ 300,00</h3>
+                    <span class="pcard__go">Entregas de seg a sex <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i></span>
+                </div>
 
                 <button type="button" class="pcard qx-action qx-action-promo" data-hero-filter="__promocoes" aria-pressed="false">
                     <div class="pcard__tex" aria-hidden="true"></div>
@@ -116,8 +118,6 @@
 
     <div class="hero-facts-bar">
         <div class="hero-facts w">
-            <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"></path></svg>Pedido mínimo R$ 300,00</div>
-            <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>Entregas de seg a sex</div>
             <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg>Confirmação na hora</div>
         </div>
     </div>
@@ -398,6 +398,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-config.js?v=2"></script>
-<script src="js/script.js?v=46"></script>
+<script src="js/script.js?v=47"></script>
 </body>
 </html>

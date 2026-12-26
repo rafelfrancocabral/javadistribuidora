@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=51">
+    <link rel="stylesheet" href="css/style.css?v=52">
 </head>
 <body>
 
@@ -45,14 +45,14 @@
 <!-- ===== HERO ===== -->
 <section class="hero" id="home">
     <svg width="0" height="0" class="hero-sprite" aria-hidden="true"><defs>
-        <symbol id="ha-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
-        <symbol id="ha-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-        <symbol id="ha-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></symbol>
-        <symbol id="ha-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
-        <symbol id="ha-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></symbol>
-        <symbol id="ha-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
-        <symbol id="ha-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
-        <symbol id="ha-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+        <symbol id="ha-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M15.8 15.8L21 21"/><path d="M8.3 10.8h5"/></symbol>
+        <symbol id="ha-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+        <symbol id="ha-chat" viewBox="0 0 24 24"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M8.7 11.6h.01M12 11.6h.01M15.3 11.6h.01"/></symbol>
+        <symbol id="ha-promo" viewBox="0 0 24 24"><path d="M3.5 9.2A2.2 2.2 0 0 1 5.7 7h12.6a2.2 2.2 0 0 1 2.2 2.2v.9a2 2 0 0 0 0 3.8v.9a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2v-.9a2 2 0 0 0 0-3.8v-.9z"/><path d="M9.3 9.5l5.4 5M14.8 9.5h.01M9.2 14.9h.01"/></symbol>
+        <symbol id="ha-new" viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9L11 3z"/><path d="M18.5 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></symbol>
+        <symbol id="ha-truck" viewBox="0 0 24 24"><path d="M2.5 6.5h11v10h-11zM13.5 10h3.6l3.4 3.4v3.1h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.2" cy="17.5" r="1.8"/></symbol>
+        <symbol id="ha-check" viewBox="0 0 24 24"><path d="M12 3l8 3.8v4.9c0 4.8-3.3 8.2-8 9.3-4.7-1.1-8-4.5-8-9.3V6.8L12 3z"/><path d="M8.5 12.2l2.5 2.5 4.6-5"/></symbol>
+        <symbol id="ha-bolt" viewBox="0 0 24 24"><path d="M13.2 2.5L4.5 13.8h6.3l-1 7.7 9-11.5h-6.3l1-7.5z"/></symbol>
     </defs></svg>
 
     <div class="hero-wrap">
@@ -69,12 +69,26 @@
             <h1 class="ha-rv" style="--d:.12s">Sua loja bem abastecida, <span class="hero-l2"><span class="hero-hl">do seu jeito.</span></span></h1>
             <p class="hero-lead ha-rv" style="--d:.22s">Busque por produto, marca ou código e monte o pedido. <b>Confirmação na hora</b> e entrega de segunda a sexta.</p>
 
-            <form class="hero-form ha-rv" id="heroSearchForm" role="search" style="--d:.32s">
-                <svg class="ico" aria-hidden="true"><use href="#ha-search"/></svg>
-                <label class="hero-sr-only" for="heroSearchInput">Buscar produto, marca ou código</label>
-                <input type="search" id="heroSearchInput" name="q" placeholder="Produto, marca ou código" autocomplete="off">
-                <button class="hero-btn" type="submit">Buscar <svg class="ico" aria-hidden="true"><use href="#ha-arrow"/></svg></button>
-            </form>
+            <div class="hero-search-block ha-rv" style="--d:.32s">
+                <div class="hero-search-head">
+                    <span class="hero-search-label"><svg class="ico" aria-hidden="true"><use href="#ha-search"/></svg>Busca rápida</span>
+                    <span class="hero-search-hint">Produto, marca ou código</span>
+                </div>
+
+                <form class="hero-form" id="heroSearchForm" role="search">
+                    <span class="hero-form-ic" aria-hidden="true"><svg class="ico"><use href="#ha-search"/></svg></span>
+                    <label class="hero-sr-only" for="heroSearchInput">Buscar produto, marca ou código</label>
+                    <input type="search" id="heroSearchInput" name="q" placeholder="O que sua loja precisa hoje?" autocomplete="off">
+                    <button class="hero-btn" type="submit">Buscar <svg class="ico" aria-hidden="true"><use href="#ha-arrow"/></svg></button>
+                </form>
+
+                <div class="hero-suggest" aria-label="Buscas populares">
+                    <span class="hero-suggest-label">Populares:</span>
+                    <button type="button" data-hero-suggest="Luva">Luva</button>
+                    <button type="button" data-hero-suggest="Disco">Disco</button>
+                    <button type="button" data-hero-suggest="Trena">Trena</button>
+                </div>
+            </div>
 
             <a class="hero-help ha-rv" style="--d:.42s" href="https://wa.me/5512997780047?text=Ol%C3%A1%21%20Tenho%20uma%20lista%20de%20itens%20para%20pedir." target="_blank" rel="noopener">
                 <svg class="ico" aria-hidden="true"><use href="#ha-chat"/></svg>
@@ -108,14 +122,26 @@
             </section>
 
             <div class="hero-tiles" role="group" aria-label="Atalhos do catálogo">
-                <button type="button" class="hero-tile ha-rv" style="--d:.3s" data-hero-filter="__promocoes" aria-pressed="false">
-                    <span class="hero-tile-ic"><svg class="ico" aria-hidden="true"><use href="#ha-tag"/></svg></span>
-                    <span><strong>Promoções</strong><span class="hero-tile-sub">Preço especial hoje</span></span>
+                <button type="button" class="hero-tile hero-tile-promo ha-rv" style="--d:.3s" data-hero-filter="__promocoes" aria-pressed="false">
+                    <span class="hero-tile-top">
+                        <span class="hero-tile-ic"><svg class="ico" aria-hidden="true"><use href="#ha-promo"/></svg></span>
+                        <span class="hero-tile-count" data-hero-count="__promocoes"></span>
+                    </span>
+                    <span class="hero-tile-body">
+                        <strong>Promoções</strong>
+                        <span class="hero-tile-sub">Preço especial hoje</span>
+                    </span>
                     <span class="hero-tile-go" aria-hidden="true"><svg class="ico"><use href="#ha-arrow"/></svg></span>
                 </button>
-                <button type="button" class="hero-tile hero-tile-b ha-rv" style="--d:.38s" data-hero-filter="__novidades" aria-pressed="false">
-                    <span class="hero-tile-ic"><svg class="ico" aria-hidden="true"><use href="#ha-star"/></svg></span>
-                    <span><strong>Novidades</strong><span class="hero-tile-sub">Acabaram de chegar</span></span>
+                <button type="button" class="hero-tile hero-tile-new ha-rv" style="--d:.38s" data-hero-filter="__novidades" aria-pressed="false">
+                    <span class="hero-tile-top">
+                        <span class="hero-tile-ic"><svg class="ico" aria-hidden="true"><use href="#ha-new"/></svg></span>
+                        <span class="hero-tile-count" data-hero-count="__novidades"></span>
+                    </span>
+                    <span class="hero-tile-body">
+                        <strong>Novidades</strong>
+                        <span class="hero-tile-sub">Acabaram de chegar</span>
+                    </span>
                     <span class="hero-tile-go" aria-hidden="true"><svg class="ico"><use href="#ha-arrow"/></svg></span>
                 </button>
             </div>
@@ -398,7 +424,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-config.js?v=2"></script>
-<script src="js/script.js?v=47"></script>
+<script src="js/script.js?v=48"></script>
 <script>
 (function () {
     const wd = new Date().getDay();

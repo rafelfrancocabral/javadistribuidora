@@ -348,6 +348,15 @@ function renderCategoryPills() {
         btn.classList.toggle('is-active', ativo);
         btn.setAttribute('aria-pressed', String(ativo));
     });
+    const atalhos = {
+        __promocoes: _allProducts.filter(precoPromocionalAtivo).length,
+        __novidades: Math.min(24, _allProducts.length)
+    };
+    document.querySelectorAll('[data-hero-count]').forEach(el => {
+        const n = atalhos[el.getAttribute('data-hero-count')] || 0;
+        el.textContent = n + (n === 1 ? ' item' : ' itens');
+        el.hidden = n === 0;
+    });
 }
 
 function selectCategory(cat) {
@@ -1497,6 +1506,18 @@ function setupUI() {
         btn.addEventListener('click', () => {
             const filtro = btn.getAttribute('data-hero-filter');
             selectCategory(_currentCategory === filtro ? 'all' : filtro);
+            const alvo = document.getElementById('produtos');
+            if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+
+    document.querySelectorAll('[data-hero-suggest]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const termo = btn.getAttribute('data-hero-suggest') || '';
+            _searchTerm = termo;
+            if (heroSearch) heroSearch.value = termo;
+            if (search) search.value = termo;
+            selectCategory('all');
             const alvo = document.getElementById('produtos');
             if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
         });

@@ -292,104 +292,92 @@ h1, h2, h3, h4 { font-family: 'Inter', sans-serif; line-height: 1.25; }
 
 /* coluna direita */
 .hero .hero-side { display: grid; gap: 16px; }
-.hero .hero-panel {
+.hero .hero-offer {
     --mx: 50%; --my: 0%;
-    position: relative; padding: 26px; border-radius: 24px;
-    border: 1px solid var(--line); overflow: hidden;
+    position: relative; isolation: isolate; overflow: hidden;
+    padding: 24px 26px 22px; border-radius: 26px;
+    border: 1px solid rgba(247, 212, 76, .24);
     background:
-        radial-gradient(420px circle at var(--mx) var(--my), rgba(247, 212, 76, .10), transparent 60%),
-        linear-gradient(180deg, #1d1b30, #1a1829);
-    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .7);
+        radial-gradient(380px circle at var(--mx) var(--my), rgba(247, 212, 76, .16), transparent 62%),
+        radial-gradient(240px circle at 100% 100%, rgba(110, 247, 168, .10), transparent 65%),
+        linear-gradient(155deg, #221f36, #171527 60%, #151321);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .07);
 }
-.hero .hero-p-top {
-    display: flex; flex-wrap: wrap; justify-content: space-between;
-    align-items: flex-start; gap: 12px 16px;
+.hero .hero-offer::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1px);
+    background-size: 20px 20px;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 75%);
+    mask-image: linear-gradient(180deg, #000, transparent 75%);
 }
-.hero .hero-p-top small {
-    display: block; font-size: .78rem; font-weight: 600;
+.hero .hero-offer-top {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+}
+.hero .hero-offer-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .74rem; font-weight: 700; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--yellow);
+}
+.hero .hero-offer-tag .ico { font-size: 15px; }
+.hero .hero-offer-check {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: .76rem; font-weight: 700; color: var(--mint);
+    padding: 6px 11px; border-radius: 99px; white-space: nowrap;
+    background: rgba(110, 247, 168, .1);
+    border: 1px solid rgba(110, 247, 168, .28);
+}
+.hero .hero-offer-check .ico { font-size: 14px; }
+.hero .hero-offer-main {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px; margin-top: 18px;
+}
+.hero .hero-offer-label {
+    display: block; font-size: .82rem; font-weight: 600;
     letter-spacing: .12em; text-transform: uppercase; color: var(--mut);
 }
-.hero .hero-p-top strong {
+.hero .hero-offer-amount strong {
     display: block; margin-top: 6px;
-    font: 800 clamp(2rem, 3.6vw, 3.1rem)/1 var(--disp);
-    letter-spacing: -.03em; white-space: nowrap;
+    font: 800 clamp(2.4rem, 4vw, 3.4rem)/1 var(--disp);
+    letter-spacing: -.035em; color: var(--yellow);
+    text-shadow: 0 8px 30px rgba(247, 212, 76, .25);
+    white-space: nowrap;
 }
-.hero .hero-badge {
-    display: inline-flex; align-items: center; gap: 7px;
-    font-size: .78rem; font-weight: 700; color: var(--mint);
-    padding: 6px 11px; border-radius: 99px;
-    background: rgba(110, 247, 168, .1);
-    border: 1px solid rgba(110, 247, 168, .28); white-space: nowrap;
+.hero .hero-offer-amount p { margin-top: 10px; font-size: .9rem; color: var(--mut); }
+.hero .hero-offer-emblem {
+    width: 60px; height: 60px; border-radius: 18px; flex: none;
+    display: grid; place-items: center; font-size: 28px;
+    color: var(--mint-ink);
+    background: linear-gradient(145deg, var(--mint), #34d399);
+    box-shadow: 0 12px 28px -10px rgba(110, 247, 168, .65), inset 0 1px 0 rgba(255, 255, 255, .5);
+    transform: rotate(-6deg);
 }
-.hero .hero-badge .ico { font-size: 15px; }
-.hero .hero-calc { margin-top: 24px; }
-.hero .hero-calc label {
-    display: flex; justify-content: space-between; align-items: baseline;
-    font-size: .92rem; color: var(--mut); margin-bottom: 12px;
+.hero .hero-offer-divider {
+    height: 1px; margin: 22px 0 18px;
+    background: linear-gradient(90deg, rgba(247, 212, 76, .45), rgba(255, 255, 255, .08) 55%, transparent);
 }
-.hero .hero-calc output {
-    font: 800 1.5rem var(--disp); color: #fff;
-    letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-}
-.hero .hero-meter {
-    position: relative; height: 10px; border-radius: 99px;
-    background: rgba(255, 255, 255, .08);
-}
-.hero .hero-meter i {
-    position: absolute; left: 0; top: 0; bottom: 0;
-    width: var(--p, 0%); border-radius: 99px;
-    background: linear-gradient(90deg, var(--yellow), #ffb703);
-    transition: width .15s, background .3s;
-}
-.hero .hero-meter.ok i { background: linear-gradient(90deg, var(--mint), #34d399); }
-.hero .hero-meter u {
-    position: absolute; top: -5px; bottom: -5px; left: var(--min, 30%);
-    width: 2px; background: #fff; opacity: .6;
-}
-.hero .hero-meter input[type=range] {
-    position: absolute; inset: -12px 0; width: 100%; height: 34px;
-    margin: 0; opacity: 0; cursor: pointer;
-}
-.hero .hero-thumb {
-    position: absolute; top: 50%; left: var(--p, 0%);
-    width: 24px; height: 24px; border-radius: 50%; background: #fff;
-    translate: -50% -50%; pointer-events: none;
-    border: 4px solid var(--yellow);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
-    transition: border-color .3s;
-}
-.hero .hero-meter.ok .hero-thumb { border-color: var(--mint); }
-.hero .hero-meter:focus-within .hero-thumb { outline: 3px solid #fff; outline-offset: 3px; }
-.hero .hero-status {
-    margin-top: 16px; display: flex; align-items: center; gap: 10px;
-    min-height: 24px; font-size: .96rem; font-weight: 600;
-}
-.hero .hero-status .ico { font-size: 19px; }
-.hero .hero-status.no { color: var(--yellow); }
-.hero .hero-status.yes { color: var(--mint); }
-.hero .hero-days {
-    margin-top: 22px; padding-top: 20px; padding-bottom: 12px;
-    border-top: 1px dashed var(--line);
-}
-.hero .hero-days p {
+.hero .hero-offer-days p {
     display: flex; align-items: center; gap: 9px;
-    font-size: .9rem; color: var(--mut); margin-bottom: 12px;
+    font-size: .94rem; color: var(--mut);
 }
-.hero .hero-days p .ico { font-size: 19px; color: var(--yellow); }
-.hero .hero-days ul {
-    list-style: none; padding: 0; display: grid;
-    grid-template-columns: repeat(5, 1fr); gap: 8px;
+.hero .hero-offer-days p .ico { font-size: 19px; color: var(--yellow); }
+.hero .hero-offer-days p b { color: #fff; font-weight: 600; }
+.hero .hero-offer-days ul {
+    list-style: none; padding: 0; margin-top: 14px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
 }
-.hero .hero-days li {
+.hero .hero-offer-days li {
     text-align: center; padding: 10px 0 9px; border-radius: 12px;
-    border: 1px solid var(--line); font-size: .86rem; font-weight: 700;
-    color: #d9d7e8; position: relative;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .03);
+    font-size: .86rem; font-weight: 700; color: #d9d7e8; position: relative;
+    transition: background .2s, border-color .2s, color .2s;
 }
-.hero .hero-days li.today {
-    background: rgba(247, 212, 76, .12);
-    border-color: rgba(247, 212, 76, .55); color: var(--yellow);
+.hero .hero-offer-days li.today {
+    background: linear-gradient(180deg, rgba(247, 212, 76, .22), rgba(247, 212, 76, .10));
+    border-color: rgba(247, 212, 76, .65); color: var(--yellow);
+    box-shadow: 0 8px 20px -10px rgba(247, 212, 76, .5);
 }
-.hero .hero-days li.today::after {
+.hero .hero-offer-days li.today::after {
     content: 'hoje'; position: absolute; left: 50%; top: 100%;
     translate: -50% 5px; font-size: .66rem; letter-spacing: .1em;
     text-transform: uppercase; color: var(--yellow);
@@ -460,7 +448,8 @@ h1, h2, h3, h4 { font-family: 'Inter', sans-serif; line-height: 1.25; }
     .hero .hero-form input { height: 50px; flex-basis: 100%; padding: 0 6px; }
     .hero .hero-btn { width: 100%; }
     .hero .hero-tiles { grid-template-columns: 1fr; }
-    .hero .hero-panel { padding: 20px; }
+    .hero .hero-offer { padding: 20px; }
+    .hero .hero-offer-emblem { width: 48px; height: 48px; font-size: 22px; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .hero .ha-rv { animation: none; opacity: 1; transform: none; }

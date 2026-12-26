@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=50">
+    <link rel="stylesheet" href="css/style.css?v=51">
 </head>
 <body>
 
@@ -84,23 +84,25 @@
         </div>
 
         <aside class="hero-side" aria-label="Condições do atacado e atalhos">
-            <section class="hero-panel ha-rv" style="--d:.2s" aria-label="Pedido mínimo e dias de entrega">
-                <div class="hero-p-top">
-                    <div><small>Pedido mínimo</small><strong>R$ 300,00</strong></div>
-                    <span class="hero-badge"><svg class="ico" aria-hidden="true"><use href="#ha-check"/></svg>Confirmação na hora</span>
+            <section class="hero-offer ha-rv" style="--d:.2s" aria-label="Pedido mínimo e dias de entrega">
+                <div class="hero-offer-top">
+                    <span class="hero-offer-tag"><svg class="ico" aria-hidden="true"><use href="#ha-bolt"/></svg>Condições do atacado</span>
+                    <span class="hero-offer-check"><svg class="ico" aria-hidden="true"><use href="#ha-check"/></svg>Confirmação na hora</span>
                 </div>
 
-                <div class="hero-calc">
-                    <label for="heroOrderValue">Quanto você quer pedir? <output id="heroOrderOut" for="heroOrderValue">R$ 180,00</output></label>
-                    <div class="hero-meter" id="heroMeter">
-                        <i></i><u></u><span class="hero-thumb"></span>
-                        <input id="heroOrderValue" type="range" min="0" max="600" step="10" value="180" aria-describedby="heroOrderStatus">
+                <div class="hero-offer-main">
+                    <div class="hero-offer-amount">
+                        <span class="hero-offer-label">Pedido mínimo</span>
+                        <strong>R$ 300,00</strong>
+                        <p>Abasteça sua loja com as melhores condições.</p>
                     </div>
-                    <p class="hero-status no" id="heroOrderStatus" aria-live="polite"></p>
+                    <span class="hero-offer-emblem" aria-hidden="true"><svg class="ico"><use href="#ha-check"/></svg></span>
                 </div>
 
-                <div class="hero-days">
-                    <p><svg class="ico" aria-hidden="true"><use href="#ha-truck"/></svg>Entregas de segunda a sexta</p>
+                <div class="hero-offer-divider" aria-hidden="true"></div>
+
+                <div class="hero-offer-days">
+                    <p><svg class="ico" aria-hidden="true"><use href="#ha-truck"/></svg>Entregas de <b>segunda a sexta</b></p>
                     <ul id="heroDays"><li>Seg</li><li>Ter</li><li>Qua</li><li>Qui</li><li>Sex</li></ul>
                 </div>
             </section>
@@ -399,28 +401,6 @@
 <script src="js/script.js?v=47"></script>
 <script>
 (function () {
-    const MIN_ORDER = 300;
-    const val = document.getElementById('heroOrderValue');
-    if (!val) return;
-    const out = document.getElementById('heroOrderOut');
-    const meter = document.getElementById('heroMeter');
-    const st = document.getElementById('heroOrderStatus');
-    const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-    meter.style.setProperty('--min', (MIN_ORDER / Number(val.max) * 100) + '%');
-    function calc() {
-        const v = Number(val.value), ok = v >= MIN_ORDER;
-        out.textContent = brl(v);
-        meter.style.setProperty('--p', (v / Number(val.max) * 100) + '%');
-        meter.classList.toggle('ok', ok);
-        st.className = 'hero-status ' + (ok ? 'yes' : 'no');
-        st.innerHTML = ok
-            ? '<svg class="ico" aria-hidden="true"><use href="#ha-check"/></svg>Pedido mínimo atingido. Você já pode fechar.'
-            : '<svg class="ico" aria-hidden="true"><use href="#ha-bolt"/></svg>Faltam ' + brl(MIN_ORDER - v) + ' para o pedido mínimo.';
-    }
-    val.addEventListener('input', calc);
-    calc();
-
     const wd = new Date().getDay();
     if (wd >= 1 && wd <= 5) {
         const days = document.querySelectorAll('#heroDays li');
@@ -428,7 +408,7 @@
     }
 
     if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-        document.querySelectorAll('.hero .hero-panel, .hero .hero-tile').forEach(el => {
+        document.querySelectorAll('.hero .hero-offer, .hero .hero-tile').forEach(el => {
             el.addEventListener('pointermove', e => {
                 const r = el.getBoundingClientRect();
                 el.style.setProperty('--mx', (e.clientX - r.left) + 'px');

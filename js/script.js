@@ -20,41 +20,17 @@ function getThumbUrl(url) {
     if (!url || !url.includes('.webp')) return url;
     return url.replace('.webp', '_thumb.webp');
 }
-// Desconto (%) exibido nos produtos com selo da campanha sazonal.
-function descontoCampanhaPct(p) {
-    if (!p || !p.isBlack) return 0;
+// Preço promocional vale para produtos marcados em promoção ou com preço promocional.
+function precoPromocionalAtivo(p) {
+    if (!p) return false;
+    return !!(p.isPromocao || p.isBlack) && Number(p.precoPromocional) > 0;
+}
+function descontoPromocionalPct(p) {
+    if (!precoPromocionalAtivo(p)) return 0;
     const de = Number(p.preco) || 0;
     const por = Number(p.precoPromocional) || 0;
     if (!(por > 0) || !(de > 0) || por >= de) return 0;
     return Math.round((1 - por / de) * 100);
-}
-// A campanha sazonal é controlada por js/campanha.js (datas e interruptor geral).
-// Pode ser Black November, Super Natal etc. — o rótulo vem da campanha em vigor.
-function campanhaSazonalAtiva() {
-    try { return !!(window.campanhaAtiva && window.campanhaAtiva()); }
-    catch (e) { return false; }
-}
-function seloCampanha() {
-    try { return (window.campanhaSelo && window.campanhaSelo()) || 'Oferta'; }
-    catch (e) { return 'Oferta'; }
-}
-function iconeCampanha() {
-    try { return (window.campanhaIcone && window.campanhaIcone()) || 'fa-tags'; }
-    catch (e) { return 'fa-tags'; }
-}
-// Ao trocar de campanha com a página aberta (ex.: Black → Natal),
-// refaz filtro e selos do catálogo.
-document.addEventListener('campanha:mudou', () => {
-    if (!_allProducts.length) return;
-    renderCategoryPills();
-    renderCatalog();
-    montarVitrinesHero();
-});
-// Preço promocional vale para "Em promoção" ou, durante a campanha, para o selo da campanha.
-function precoPromocionalAtivo(p) {
-    if (!p) return false;
-    const ativo = p.isPromocao || (p.isBlack && campanhaSazonalAtiva());
-    return !!ativo && Number(p.precoPromocional) > 0;
 }
 function showToast(msg, isError) {
     const t = document.createElement('div');
@@ -180,14 +156,6 @@ function refreshClientAuthUI() {
     if (chip) chip.style.display = isClientLoggedIn() ? '' : 'none';
     if (ordersBtn) ordersBtn.style.display = isClientLoggedIn() ? '' : 'none';
     if (name) name.textContent = isClientLoggedIn() ? (_client.razao || 'Cliente') : 'Cliente';
-    const heroDesc = document.getElementById('heroDesc');
-    if (heroDesc) heroDesc.textContent = isClientLoggedIn() ? 'Seu programa de pontos está ativo. Veja os 3 passos para ganhar e resgatar:' : 'Catálogo exclusivo para revenda. Aproveite condições especiais para o seu comércio e faça o orçamento rápido, com confirmação na hora.';
-    const heroGuest = document.getElementById('heroGuestCard');
-    const heroLogged = document.getElementById('heroLoggedCard');
-    if (heroGuest) heroGuest.style.display = isClientLoggedIn() ? 'none' : '';
-    if (heroLogged) heroLogged.style.display = isClientLoggedIn() ? '' : 'none';
-    // Preços das vitrines dependem do login: atualiza sem recarregar a página.
-    if (_allProducts.length) montarVitrinesHero();
 }
 
 // ============ Produtos ============
@@ -264,8 +232,12 @@ async function loadCategories() {
 function getFilteredProducts() {
     let list = _allProducts.slice();
     const categorySelected = _currentCategory && _currentCategory !== 'all';
-    if (_currentCategory === '__black') {
-        list = list.filter(p => p.isBlack);
+    if (_currentCategory === '__novidades') {
+        // Produtos mais recentes do catálogo (id crescente = chegada mais nova).
+        list.sort((a, b) => Number(b.id) - Number(a.id));
+        list = list.slice(0, 24);
+    } else if (_currentCategory === '__promocoes') {
+        list = list.filter(p => precoPromocionalAtivo(p));
     } else if (categorySelected) {
         list = list.filter(p => p.categoria === _currentCategory);
     }
@@ -279,10 +251,8 @@ function getFilteredProducts() {
             return haystack.includes(t) || kw.includes(t);
         });
     }
-    // Ordem no index: 1) ofertas da campanha (Black November / Super Natal),
-    // 2) promoção, 3) destaque, 4) sem tag. Dentro do grupo é aleatório por carregamento.
-    const _campanhaAtiva = campanhaSazonalAtiva();
-    const _rank = p => (_campanhaAtiva && p.isBlack) ? 0 : (p.isPromocao ? 1 : (p.isDestaque ? 2 : 3));
+    // Ordem no index: 1) promoções, 2) destaque, 3) sem tag.
+    const _rank = p => precoPromocionalAtivo(p) ? 0 : (p.isDestaque ? 1 : 2);
     return list.sort((a, b) => {
         const ra = _rank(a), rb = _rank(b);
         if (ra !== rb) return ra - rb;
@@ -315,12 +285,10 @@ function renderCatalog() {
         const thumb = img ? getThumbUrl(img) : '';
 
         const badges = [];
-        const isOfertaCampanha = p.isBlack && campanhaSazonalAtiva();
-        const off = isOfertaCampanha ? descontoCampanhaPct(p) : 0;
-        if (isOfertaCampanha) badges.push(`<span class="cat-badge black"><i class="fas ${iconeCampanha()}"></i> ${escapeHtml(seloCampanha())}</span>`);
+        const off = descontoPromocionalPct(p);
         if (off > 0) badges.push(`<span class="cat-badge desconto">-${off}%</span>`);
         if (p.isDestaque) badges.push('<span class="cat-badge destaque"><i class="fas fa-star"></i> Destaque</span>');
-        if (p.isPromocao) badges.push('<span class="cat-badge promo"><i class="fas fa-fire"></i> Promoção</span>');
+        if (hasPromo || p.isPromocao) badges.push('<span class="cat-badge promo"><i class="fas fa-fire"></i> Promoção</span>');
 
         const priceBlock = isClientLoggedIn()
             ? `<div class="cat-price">
@@ -331,7 +299,7 @@ function renderCatalog() {
             : `<span class="price-lock">${priceLocked()}</span>`;
 
         return `
-        <div class="catalog-card ${p.isDestaque ? 'isDestaque' : ''} ${p.isPromocao ? 'isPromo' : ''} ${(p.isBlack && campanhaSazonalAtiva()) ? 'isBlack' : ''}" data-pid="${escapeHtml(p.id)}">
+        <div class="catalog-card ${p.isDestaque ? 'isDestaque' : ''} ${(hasPromo || p.isPromocao) ? 'isPromo' : ''}" data-pid="${escapeHtml(p.id)}">
             <div class="cat-thumb">
                 ${img
                     ? `<img src="${escapeHtml(thumb)}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(img)}'">`
@@ -361,23 +329,25 @@ function renderCatalog() {
 
 function renderCategoryPills() {
     const el = document.getElementById('catalogCats');
-    if (!el) return;
-    if (_currentCategory === '__black' && !campanhaSazonalAtiva()) _currentCategory = 'all';
-    const campanhaAtiva = campanhaSazonalAtiva() && _allProducts.some(p => p.isBlack);
-    const items = [
-        { name: 'all', label: 'Todos' },
-        ...(campanhaAtiva ? [{
-            name: '__black',
-            label: (window.campanhaFiltro && window.campanhaFiltro()) || 'Ofertas',
-            black: true
-        }] : []),
-        ..._categories.map(c => ({ name: c.nome, label: c.nome }))
-    ];
-    el.innerHTML = items.map(c => `
-        <button class="cat-pill ${c.black ? 'black-pill' : ''} ${c.name === _currentCategory ? 'active' : ''}" data-cat="${escapeHtml(c.name)}">
-            ${c.black ? `<i class="fas ${iconeCampanha()}" style="margin-right:5px"></i>` : ''}${escapeHtml(c.label)}
-        </button>
-    `).join('');
+    if (el) {
+        const items = [
+            { name: 'all', label: 'Todos' },
+            { name: '__novidades', label: 'Novidades' },
+            { name: '__promocoes', label: 'Promoções' },
+            ..._categories.map(c => ({ name: c.nome, label: c.nome }))
+        ];
+        el.innerHTML = items.map(c => `
+            <button class="cat-pill ${c.name === _currentCategory ? 'active' : ''}" data-cat="${escapeHtml(c.name)}">
+                ${escapeHtml(c.label)}
+            </button>
+        `).join('');
+    }
+    // Mantém os atalhos do hero em sincronia com o filtro do catálogo.
+    document.querySelectorAll('[data-hero-filter]').forEach(btn => {
+        const ativo = btn.getAttribute('data-hero-filter') === _currentCategory;
+        btn.classList.toggle('is-active', ativo);
+        btn.setAttribute('aria-pressed', String(ativo));
+    });
 }
 
 function selectCategory(cat) {
@@ -551,12 +521,10 @@ function openProductModal(productId) {
     const thumb = img ? getThumbUrl(img) : '';
 
     const badges = [];
-    const ofertaCampanha = product.isBlack && campanhaSazonalAtiva();
-    const off = ofertaCampanha ? descontoCampanhaPct(product) : 0;
-    if (ofertaCampanha) badges.push(`<span class="cat-badge black"><i class="fas ${iconeCampanha()}"></i> ${escapeHtml(seloCampanha())}</span>`);
+    const off = descontoPromocionalPct(product);
     if (off > 0) badges.push(`<span class="cat-badge desconto">-${off}%</span>`);
     if (product.isDestaque) badges.push('<span class="cat-badge destaque"><i class="fas fa-star"></i> Destaque</span>');
-    if (product.isPromocao) badges.push('<span class="cat-badge promo"><i class="fas fa-fire"></i> Promoção</span>');
+    if (hasPromo || product.isPromocao) badges.push('<span class="cat-badge promo"><i class="fas fa-fire"></i> Promoção</span>');
 
     const body = document.getElementById('productModalBody');
     body.innerHTML = `
@@ -597,167 +565,6 @@ function openProductModal(productId) {
 function closeProductModal() {
     document.getElementById('productOverlay').classList.remove('active');
     document.body.style.overflow = '';
-}
-
-// ---------- Vitrines 3D dos heroes (Super Natal / Queima de Estoque) ----------
-// Cada vitrine escolhe produtos reais do catálogo por palavra-chave, mostra a
-// foto principal com preço e permite trocar o destaque ou abrir o produto.
-const VITRINE_REGRAS = {
-    natal: {
-        regras: [/trena irwin 8/i, /luva hand grip/i, /disco diamantado porcelanato/i],
-        fallback: [/trena/i, /luva/i, /disco diamantado/i]
-    },
-    queima: {
-        regras: [/lona pl[áa]stica preta/i, /disco de lixa com velcro 125 mm #100/i, /mangueira de jardim refor[cç]ada 20/i],
-        fallback: [/lona pl[áa]stica/i, /disco de lixa/i, /mangueira de jardim/i]
-    }
-};
-
-function prefereMenosMovimentoSite() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-
-function selecionarProdutosVitrine(regras, fallback) {
-    const comImagem = _allProducts.filter(p => p.imagens && p.imagens[0]);
-    const usados = new Set();
-    const escolhidos = [];
-    const tentar = (lista) => {
-        (lista || []).forEach(re => {
-            if (escolhidos.length >= 3) return;
-            const p = comImagem.find(x => !usados.has(x.id) && re.test(x.nome || ''));
-            if (p) { usados.add(p.id); escolhidos.push(p); }
-        });
-    };
-    tentar(regras);
-    if (escolhidos.length < 3) tentar(fallback);
-    if (escolhidos.length < 3) {
-        comImagem
-            .slice()
-            .sort((a, b) => (b.isDestaque ? 1 : 0) - (a.isDestaque ? 1 : 0))
-            .forEach(p => {
-                if (escolhidos.length < 3 && !usados.has(p.id)) { usados.add(p.id); escolhidos.push(p); }
-            });
-    }
-    return escolhidos;
-}
-
-function precoVitrineHtml(p) {
-    if (!isClientLoggedIn()) return priceLocked();
-    const hasPromo = precoPromocionalAtivo(p);
-    const preco = hasPromo ? p.precoPromocional : p.preco;
-    const unidade = p.unidade ? '<span class="stage-unit">/' + escapeHtml(p.unidade) + '</span>' : '';
-    return (hasPromo ? '<s>' + formatPrice(p.preco) + '</s>' : '') +
-        '<strong>' + formatPrice(preco) + '</strong>' + unidade;
-}
-
-function montarVitrine(stage) {
-    const modo = stage.getAttribute('data-mode');
-    const cfg = VITRINE_REGRAS[modo];
-    if (!cfg) return;
-
-    const produtos = selecionarProdutosVitrine(cfg.regras, cfg.fallback);
-    if (!produtos.length) {
-        stage.classList.add('is-empty');
-        return;
-    }
-    stage.classList.remove('is-empty');
-
-    const imgEl = stage.querySelector('[data-stage-img]');
-    const brandEl = stage.querySelector('[data-stage-brand]');
-    const nameEl = stage.querySelector('[data-stage-name]');
-    const priceEl = stage.querySelector('[data-stage-price]');
-    const thumbsEl = stage.querySelector('[data-stage-thumbs]');
-    const mainBtn = stage.querySelector('[data-stage-main]');
-    if (!imgEl || !brandEl || !nameEl || !priceEl || !thumbsEl || !mainBtn) return;
-
-    if (stage._vitrineTimer) { clearInterval(stage._vitrineTimer); stage._vitrineTimer = null; }
-    let index = Math.min(stage._vitrineIndex || 0, produtos.length - 1);
-    let pausadoPorPonteiro = false;
-
-    thumbsEl.innerHTML = produtos.map((p, i) => {
-        const imagem = getThumbUrl(p.imagens[0]);
-        return '<button type="button" class="stage-thumb" role="tab" aria-selected="' + (i === index) +
-            '" aria-label="' + escapeHtml(p.nome || 'Produto') + '" data-index="' + i + '">' +
-            '<img src="' + escapeHtml(imagem) + '" alt="" loading="lazy" decoding="async">' +
-            '</button>';
-    }).join('');
-
-    function render(i, animar) {
-        index = i;
-        stage._vitrineIndex = i;
-        const p = produtos[i];
-        const imagem = getThumbUrl(p.imagens[0]);
-        imgEl.src = imagem;
-        imgEl.alt = p.nome || '';
-        brandEl.textContent = p.marca || p.categoria || 'Java Distribuidora';
-        nameEl.textContent = p.nome || 'Produto em destaque';
-        priceEl.innerHTML = precoVitrineHtml(p);
-        mainBtn.setAttribute('aria-label', 'Abrir ' + (p.nome || 'produto em destaque'));
-        thumbsEl.querySelectorAll('.stage-thumb').forEach((btn, bi) => {
-            const ativo = bi === i;
-            btn.classList.toggle('is-active', ativo);
-            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-            btn.tabIndex = ativo ? 0 : -1;
-        });
-        if (animar) {
-            mainBtn.classList.remove('swap');
-            void mainBtn.offsetWidth;
-            mainBtn.classList.add('swap');
-        }
-    }
-
-    function pararCiclo() {
-        if (stage._vitrineTimer) { clearInterval(stage._vitrineTimer); stage._vitrineTimer = null; }
-    }
-
-    function iniciarCiclo() {
-        pararCiclo();
-        if (produtos.length < 2 || prefereMenosMovimentoSite()) return;
-        stage._vitrineTimer = setInterval(function () {
-            if (document.visibilityState === 'hidden' || !stage.offsetParent) return;
-            render((index + 1) % produtos.length, true);
-        }, 4800);
-    }
-
-    thumbsEl.onclick = function (e) {
-        const btn = e.target.closest('.stage-thumb');
-        if (!btn) return;
-        const i = Number(btn.getAttribute('data-index'));
-        if (!Number.isFinite(i) || i === index) return;
-        render(i, true);
-        // Reinicia o ciclo apenas se o ponteiro/foco não estiverem pausando.
-        if (!pausadoPorPonteiro && !stage.contains(document.activeElement)) iniciarCiclo();
-    };
-
-    mainBtn.onclick = function () {
-        const p = produtos[index];
-        if (p) openProductModal(p.id);
-    };
-
-    // Só pausa no hover em ponteiro de mouse (no toque o ciclo continua).
-    stage.onpointerenter = function (e) {
-        if (e.pointerType !== 'mouse') return;
-        pausadoPorPonteiro = true;
-        pararCiclo();
-    };
-    stage.onpointerleave = function (e) {
-        if (e.pointerType !== 'mouse') return;
-        pausadoPorPonteiro = false;
-        iniciarCiclo();
-    };
-    stage.onfocusin = pararCiclo;
-    stage.onfocusout = function (e) {
-        if (!stage.contains(e.relatedTarget)) iniciarCiclo();
-    };
-
-    render(index, false);
-    stage.classList.add('is-ready');
-    iniciarCiclo();
-}
-
-function montarVitrinesHero() {
-    if (!_allProducts.length) return;
-    document.querySelectorAll('[data-stage]').forEach(montarVitrine);
 }
 
 // ---------- Checkout ----------
@@ -1577,7 +1384,6 @@ document.addEventListener('DOMContentLoaded', function () {
     Promise.all([loadProducts(), loadCategories()]).then(() => {
         renderCategoryPills();
         renderCatalog();
-        montarVitrinesHero();
     });
 });
 
@@ -1654,13 +1460,16 @@ function setupUI() {
         if (pid) openProductModal(pid);
     });
 
+    // Busca sincronizada entre o hero e a barra do catálogo.
     const search = document.getElementById('searchInput');
+    const heroSearch = document.getElementById('heroSearchInput');
     let debounce;
-    if (search) search.addEventListener('input', () => {
+    function onSearchInput(origem, outro) {
         clearTimeout(debounce);
         debounce = setTimeout(() => {
-            const term = search.value.trim();
+            const term = origem.value.trim();
             _searchTerm = term;
+            if (outro && outro.value !== origem.value) outro.value = origem.value;
             renderCatalog();
             if (term && term.length > 1) {
                 try {
@@ -1668,6 +1477,29 @@ function setupUI() {
                 } catch (e) {}
             }
         }, 250);
+    }
+    if (search) search.addEventListener('input', () => onSearchInput(search, heroSearch));
+    if (heroSearch) heroSearch.addEventListener('input', () => onSearchInput(heroSearch, search));
+
+    const heroSearchForm = document.getElementById('heroSearchForm');
+    if (heroSearchForm) heroSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (heroSearch) {
+            _searchTerm = heroSearch.value.trim();
+            if (search) search.value = heroSearch.value;
+            renderCatalog();
+        }
+        const alvo = document.getElementById('produtos');
+        if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.querySelectorAll('[data-hero-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filtro = btn.getAttribute('data-hero-filter');
+            selectCategory(_currentCategory === filtro ? 'all' : filtro);
+            const alvo = document.getElementById('produtos');
+            if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+        });
     });
 
     const navCart = document.getElementById('navCartBtn');

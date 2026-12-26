@@ -8,9 +8,9 @@
 <meta name="description" content="Distribuidora de bebidas e produtos essenciais. Monte seu orçamento online e receba a confirmação na hora no site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=48">
+    <link rel="stylesheet" href="css/style.css?v=50">
 </head>
 <body>
 
@@ -44,82 +44,80 @@
 
 <!-- ===== HERO ===== -->
 <section class="hero" id="home">
-    <div class="hero-top w">
-        <a class="hero-help" href="https://wa.me/5512997780047" target="_blank" rel="noopener">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.6A9 9 0 1 1 8 19.6z"></path></svg>
-            Precisa de ajuda? Fale com a gente
-        </a>
+    <svg width="0" height="0" class="hero-sprite" aria-hidden="true"><defs>
+        <symbol id="ha-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+        <symbol id="ha-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+        <symbol id="ha-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></symbol>
+        <symbol id="ha-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+        <symbol id="ha-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></symbol>
+        <symbol id="ha-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+        <symbol id="ha-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+        <symbol id="ha-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+    </defs></svg>
+
+    <div class="hero-wrap">
+        <div class="hero-util ha-rv">
+            <a href="https://wa.me/5512997780047?text=Ol%C3%A1%21%20Preciso%20de%20ajuda%20com%20um%20pedido." target="_blank" rel="noopener">
+                <svg class="ico" aria-hidden="true"><use href="#ha-chat"/></svg>Precisa de ajuda? Fale com a gente
+            </a>
+        </div>
     </div>
 
-    <div class="hero-layout w">
+    <div class="hero-wrap hero-grid">
         <div class="hero-main">
-            <h1>Sua loja bem abastecida, <span>do seu jeito.</span></h1>
+            <p class="hero-eyebrow ha-rv" style="--d:.05s">Atacado para lojistas</p>
+            <h1 class="ha-rv" style="--d:.12s">Sua loja bem abastecida, <span class="hero-l2"><span class="hero-hl">do seu jeito.</span></span></h1>
+            <p class="hero-lead ha-rv" style="--d:.22s">Busque por produto, marca ou código e monte o pedido. <b>Confirmação na hora</b> e entrega de segunda a sexta.</p>
 
-            <form class="hero-search" id="heroSearchForm" role="search">
-                <svg class="hero-search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#948CA8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-                <input type="search" id="heroSearchInput" aria-label="Busque por produto, marca ou código" placeholder="Busque por produto, marca ou código..." autocomplete="off">
-                <button type="submit"><span>Buscar</span> →</button>
+            <form class="hero-form ha-rv" id="heroSearchForm" role="search" style="--d:.32s">
+                <svg class="ico" aria-hidden="true"><use href="#ha-search"/></svg>
+                <label class="hero-sr-only" for="heroSearchInput">Buscar produto, marca ou código</label>
+                <input type="search" id="heroSearchInput" name="q" placeholder="Produto, marca ou código" autocomplete="off">
+                <button class="hero-btn" type="submit">Buscar <svg class="ico" aria-hidden="true"><use href="#ha-arrow"/></svg></button>
             </form>
 
-            <div class="hero-quick" role="group" aria-label="Atalhos do catálogo">
-                <button type="button" class="hero-quick-btn" data-hero-filter="__novidades" aria-pressed="false">
-                    <span class="hero-quick-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z"></path></svg>
-                    </span>
-                    <span class="hero-quick-label">Novidades</span>
-                    <svg class="hero-quick-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-                </button>
-                <button type="button" class="hero-quick-btn" data-hero-filter="__promocoes" aria-pressed="false">
-                    <span class="hero-quick-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"></path><circle cx="7.5" cy="7.5" r="1"></circle></svg>
-                    </span>
-                    <span class="hero-quick-label">Promoções</span>
-                    <svg class="hero-quick-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-                </button>
-            </div>
+            <a class="hero-help ha-rv" style="--d:.42s" href="https://wa.me/5512997780047?text=Ol%C3%A1%21%20Tenho%20uma%20lista%20de%20itens%20para%20pedir." target="_blank" rel="noopener">
+                <svg class="ico" aria-hidden="true"><use href="#ha-chat"/></svg>
+                <span>Já tem a lista de itens? <b>Envie pelo WhatsApp</b></span>
+                <svg class="ico hero-arr" aria-hidden="true"><use href="#ha-arrow"/></svg>
+            </a>
         </div>
 
-        <aside class="hero-aside" aria-label="Atalhos para o catálogo">
-            <div class="hero-aside-actions">
-                <div class="pcard qx-action qx-action-info" aria-label="Pedido mínimo e dias de entrega">
-                    <div class="pcard__tex" aria-hidden="true"></div>
-                    <svg class="pcard__art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-                        <path d="M6 18h32v26H6zM38 26h10l10 10v8H38z" fill="currentColor" fill-opacity=".15"/>
-                        <circle cx="18" cy="47" r="5" fill="currentColor" fill-opacity=".2"/>
-                        <circle cx="48" cy="47" r="5" fill="currentColor" fill-opacity=".2"/>
-                    </svg>
-                    <h3 class="pcard__name">Pedido mínimo R$ 300,00</h3>
-                    <span class="pcard__go">Entregas de seg a sex <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i></span>
+        <aside class="hero-side" aria-label="Condições do atacado e atalhos">
+            <section class="hero-panel ha-rv" style="--d:.2s" aria-label="Pedido mínimo e dias de entrega">
+                <div class="hero-p-top">
+                    <div><small>Pedido mínimo</small><strong>R$ 300,00</strong></div>
+                    <span class="hero-badge"><svg class="ico" aria-hidden="true"><use href="#ha-check"/></svg>Confirmação na hora</span>
                 </div>
 
-                <button type="button" class="pcard qx-action qx-action-promo" data-hero-filter="__promocoes" aria-pressed="false">
-                    <div class="pcard__tex" aria-hidden="true"></div>
-                    <svg class="pcard__art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-                        <path d="M12 14h16l18 18-16 16L12 30V14z" fill="currentColor" fill-opacity=".15"/>
-                        <circle cx="22" cy="24" r="2.5" fill="currentColor"/>
-                        <path d="M36 20l8 8M30 26l8 8"/>
-                    </svg>
-                    <h3 class="pcard__name">Promoções</h3>
-                    <span class="pcard__go">Preço especial hoje <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span>
-                </button>
+                <div class="hero-calc">
+                    <label for="heroOrderValue">Quanto você quer pedir? <output id="heroOrderOut" for="heroOrderValue">R$ 180,00</output></label>
+                    <div class="hero-meter" id="heroMeter">
+                        <i></i><u></u><span class="hero-thumb"></span>
+                        <input id="heroOrderValue" type="range" min="0" max="600" step="10" value="180" aria-describedby="heroOrderStatus">
+                    </div>
+                    <p class="hero-status no" id="heroOrderStatus" aria-live="polite"></p>
+                </div>
 
-                <button type="button" class="pcard qx-action qx-action-sale" data-hero-filter="__novidades" aria-pressed="false">
-                    <div class="pcard__tex" aria-hidden="true"></div>
-                    <svg class="pcard__art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-                        <path d="M20 8l10 0-8 18 12 0-18 30 6-22-10 0z" fill="currentColor" fill-opacity=".16"/>
-                        <path d="M20 8l10 0-8 18 12 0-18 30 6-22-10 0z"/>
-                    </svg>
-                    <h3 class="pcard__name">Novidades</h3>
-                    <span class="pcard__go">Acabaram de chegar <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span>
+                <div class="hero-days">
+                    <p><svg class="ico" aria-hidden="true"><use href="#ha-truck"/></svg>Entregas de segunda a sexta</p>
+                    <ul id="heroDays"><li>Seg</li><li>Ter</li><li>Qua</li><li>Qui</li><li>Sex</li></ul>
+                </div>
+            </section>
+
+            <div class="hero-tiles" role="group" aria-label="Atalhos do catálogo">
+                <button type="button" class="hero-tile ha-rv" style="--d:.3s" data-hero-filter="__promocoes" aria-pressed="false">
+                    <span class="hero-tile-ic"><svg class="ico" aria-hidden="true"><use href="#ha-tag"/></svg></span>
+                    <span><strong>Promoções</strong><span class="hero-tile-sub">Preço especial hoje</span></span>
+                    <span class="hero-tile-go" aria-hidden="true"><svg class="ico"><use href="#ha-arrow"/></svg></span>
+                </button>
+                <button type="button" class="hero-tile hero-tile-b ha-rv" style="--d:.38s" data-hero-filter="__novidades" aria-pressed="false">
+                    <span class="hero-tile-ic"><svg class="ico" aria-hidden="true"><use href="#ha-star"/></svg></span>
+                    <span><strong>Novidades</strong><span class="hero-tile-sub">Acabaram de chegar</span></span>
+                    <span class="hero-tile-go" aria-hidden="true"><svg class="ico"><use href="#ha-arrow"/></svg></span>
                 </button>
             </div>
         </aside>
-    </div>
-
-    <div class="hero-facts-bar">
-        <div class="hero-facts w">
-            <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg>Confirmação na hora</div>
-        </div>
     </div>
 </section>
 
@@ -399,5 +397,46 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-config.js?v=2"></script>
 <script src="js/script.js?v=47"></script>
+<script>
+(function () {
+    const MIN_ORDER = 300;
+    const val = document.getElementById('heroOrderValue');
+    if (!val) return;
+    const out = document.getElementById('heroOrderOut');
+    const meter = document.getElementById('heroMeter');
+    const st = document.getElementById('heroOrderStatus');
+    const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    meter.style.setProperty('--min', (MIN_ORDER / Number(val.max) * 100) + '%');
+    function calc() {
+        const v = Number(val.value), ok = v >= MIN_ORDER;
+        out.textContent = brl(v);
+        meter.style.setProperty('--p', (v / Number(val.max) * 100) + '%');
+        meter.classList.toggle('ok', ok);
+        st.className = 'hero-status ' + (ok ? 'yes' : 'no');
+        st.innerHTML = ok
+            ? '<svg class="ico" aria-hidden="true"><use href="#ha-check"/></svg>Pedido mínimo atingido. Você já pode fechar.'
+            : '<svg class="ico" aria-hidden="true"><use href="#ha-bolt"/></svg>Faltam ' + brl(MIN_ORDER - v) + ' para o pedido mínimo.';
+    }
+    val.addEventListener('input', calc);
+    calc();
+
+    const wd = new Date().getDay();
+    if (wd >= 1 && wd <= 5) {
+        const days = document.querySelectorAll('#heroDays li');
+        if (days[wd - 1]) days[wd - 1].classList.add('today');
+    }
+
+    if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+        document.querySelectorAll('.hero .hero-panel, .hero .hero-tile').forEach(el => {
+            el.addEventListener('pointermove', e => {
+                const r = el.getBoundingClientRect();
+                el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+                el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+            });
+        });
+    }
+})();
+</script>
 </body>
 </html>
